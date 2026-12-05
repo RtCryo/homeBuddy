@@ -6,10 +6,10 @@ Defines the single homeBuddy trace stack: how every service component exports di
 ## Requirements
 
 ### Requirement: One central trace store serves every service
-The root `docker-compose.yml` SHALL run the only trace store of a homeBuddy host, and its configuration SHALL be tracked in the root repository. The central telemetry collector defined by `homebuddy-logging` SHALL be the only receiver of traces from services and SHALL forward them to the trace store. A service stack SHALL NOT run its own trace store or trace collector. The trace stack SHALL run without a Compose profile, so it starts both in local development and with the `production` profile. The trace store SHALL keep traces in a named volume, so they survive recreating its container.
+The root `docker-compose.yml` SHALL run the only trace store of a homeBuddy host, and its configuration SHALL be tracked in the root repository. The central telemetry collector defined by `homebuddy-logging` SHALL be the only receiver of traces from services and SHALL forward them to the trace store. A service repository SHALL NOT define its own trace store or trace collector. The trace stack SHALL run without a Compose profile, as part of the central stack defined by `homebuddy-stack`. The trace store SHALL keep traces in a named volume, so they survive recreating its container.
 
 #### Scenario: Start tracing locally
-- **WHEN** a developer runs `docker compose up -d` in the root workspace
+- **WHEN** an operator runs `scripts/homebuddy.sh up` in the root workspace
 - **THEN** the trace store starts together with the monitoring and log stack, and the collector accepts traces
 
 #### Scenario: Recreate the trace store
@@ -91,14 +91,14 @@ Every log line that a component writes while handling a traced request SHALL con
 - **THEN** a link shows the log lines of calendarBuddy that contain that trace id
 
 ### Requirement: Traces are read only through the Grafana portal
-The `homeBuddy` Grafana folder SHALL contain a provisioned traces dashboard that shows request rate, error rate, and duration per component computed from traces and lets an operator search recent and failed traces by service and component, and the homeBuddy overview SHALL link to it. The trace store and the collector SHALL NOT be published as host ports or routed through Traefik, in production or locally, so that traces are reachable only through Grafana and its sign-in.
+The `homeBuddy` Grafana folder SHALL contain a provisioned traces dashboard that shows request rate, error rate, and duration per component computed from traces and lets an operator search recent and failed traces by service and component, and the homeBuddy overview SHALL link to it. The trace store and the collector SHALL NOT be published as host ports, in any mode, or routed through Traefik, so that traces are reachable only through Grafana and its sign-in.
 
 #### Scenario: Operator searches failed requests
 - **WHEN** a signed-in operator opens the traces dashboard and selects finanzBuddy
 - **THEN** recent traces with an error status of finanzBuddy's components are listed and open in the trace view
 
 #### Scenario: Traces without a sign-in
-- **WHEN** someone without a Grafana session tries to read traces through any public domain or host port
+- **WHEN** someone without a Grafana session tries to read traces through any homeBuddy host name or host port
 - **THEN** no trace is returned
 
 ### Requirement: New services join tracing in their umbrella change
