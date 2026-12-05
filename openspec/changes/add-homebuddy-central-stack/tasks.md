@@ -42,7 +42,7 @@
 - [ ] 6.3 Edge from the home network: from a phone with the CA installed and DNS entries for the three host names, open all three hosts without warnings. Check with `nmap` from another LAN machine that only 80 and 443 answer. Check `testssl.sh` (or `openssl s_client`) for TLS 1.0/1.1 rejection, strict SNI, and the cipher list. Verify the security headers, a 429 on rapid `/api/auth/login` requests, a 413 on a 20 MiB body, a 404 or handshake failure for the bare IP, and the absence of `/dashboard/`, `/ping`, and `/metrics`. Record which client address Traefik logs and update the README warning if the allow-list cannot see real source addresses on Rancher Desktop.
 - [x] 6.4 Isolation: verify every "does not resolve" scenario of `homebuddy-deployment`, `homebuddy-container-hardening`, `homebuddy-monitoring`, and `homebuddy-tracing` with `getent hosts` or `wget` from the named containers (UI → database, Traefik → API, product → other product, any service → Tempo or Loki, non-Alloy → socket proxy).
 - [ ] 6.5 Build mode: run `up --build` after a visible UI text change in calendarBuddy and confirm that it appears; confirm that `docker ps` shows host ports only on Traefik; run `up` again and confirm that the released images are back.
-- [ ] 6.6 Secrets: search all four repositories' tracked files and every locally built image (`docker save` + grep) for the generated passwords, the signing key, and the TLS keys. Confirm that `git status` is clean in every repository after `up`.
+- [x] 6.6 Secrets: search all four repositories' tracked files and every locally built image (`docker save` + grep) for the generated passwords, the signing key, and the TLS keys. Confirm that `git status` is clean in every repository after `up`.
 
 ## 7. Archive
 
