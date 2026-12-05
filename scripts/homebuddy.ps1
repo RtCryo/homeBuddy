@@ -242,14 +242,18 @@ function Add-MissingKeys {
 }
 
 # Write-WeakWarnings TARGET LABEL: names every secret key of TARGET that still holds a
-# known placeholder. The value is never printed and never changed.
+# known placeholder. A key is secret by its name or by its @generate marker in the
+# example read last. The value is never printed and never changed.
 function Write-WeakWarnings {
     param([string]$Target, [string]$Label)
+    $marked = @(for ($i = 0; $i -lt $script:exampleKeys.Count; $i++) {
+            if ($script:exampleValues[$i] -ceq '@generate') { $script:exampleKeys[$i] }
+        })
     foreach ($line in (Read-Lines $Target)) {
         if ($line -cmatch '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
             $key = $Matches[1]
             $value = $Matches[2]
-            if ((Test-SecretKey $key) -and (Test-WeakValue $value)) {
+            if (((Test-SecretKey $key) -or ($marked -ccontains $key)) -and (Test-WeakValue $value)) {
                 Write-Output "~ ${Label}: $key holds a known placeholder value; replace it (the value is not shown)"
             }
         }

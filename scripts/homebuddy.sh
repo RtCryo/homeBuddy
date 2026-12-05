@@ -180,8 +180,20 @@ append_missing() {
     echo "+ $label: appended ${#missing_keys[@]} missing keys to .env"
 }
 
+# marked_secret KEY: the .env.example read last marks KEY with @generate.
+marked_secret() {
+    local i
+    for i in "${!example_keys[@]}"; do
+        if [ "${example_keys[$i]}" = "$1" ] && [ "${example_values[$i]}" = "@generate" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # warn_weak TARGET LABEL: names every secret key of TARGET that still holds a known
-# placeholder. The value is never printed and never changed.
+# placeholder. A key is secret by its name or by its @generate marker in the example.
+# The value is never printed and never changed.
 warn_weak() {
     local target="$1" label="$2" line key value
     while IFS= read -r line || [ -n "$line" ]; do
@@ -189,7 +201,7 @@ warn_weak() {
         if [[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]]; then
             key="${BASH_REMATCH[1]}"
             value="${BASH_REMATCH[2]}"
-            if is_secret_key "$key" && weak_value "$value"; then
+            if { is_secret_key "$key" || marked_secret "$key"; } && weak_value "$value"; then
                 echo "~ $label: $key holds a known placeholder value; replace it (the value is not shown)"
             fi
         fi
