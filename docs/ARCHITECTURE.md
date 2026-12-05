@@ -159,7 +159,7 @@ operator: set <SERVICE>_VERSION in .env ──► scripts/homebuddy.sh up
 
 Images are `linux/amd64`, tagged `X.Y.Z` and `X.Y` (the latter moves to the newest patch of a minor version; deployments pin `X.Y.Z`), and the packages are public. The service Compose files reference them by `image:` with the version variable and do not build; the root build mode builds from source and tags the result `<service>-<component>:dev`. The root stack (Traefik, Prometheus, Grafana, Loki, Alloy, Tempo, the socket proxy) uses upstream images and has no version variable. A new service adds its images and variable to this table and its components to `docker-compose.build.yml` in its umbrella change.
 
-Rollout order: authBuddy first, because the product services verify tokens against it, then finanzBuddy and calendarBuddy. Rollback is setting the previous released version and running `up` again.
+Rollout order: authBuddy first, because the product services verify tokens against it, then finanzBuddy and calendarBuddy. Rollback is setting the previous released version and running `up` again, between releases made for the central stack. Releases from before it cannot run in it; going back to them means restoring the previous commits of all four repositories (see the root README).
 
 ## Identity contract (summary)
 
