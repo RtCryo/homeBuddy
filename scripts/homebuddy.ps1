@@ -36,6 +36,11 @@ $minComposeMinor = 20
 # Every step that needs OpenSSL runs in it with --network none (design decision 4).
 $helperImage = 'alpine/openssl:3.5.10@sha256:397a274428e17bcddd5c4b3a9d8d7ae8c37fe478ccba90456c4e2354153f86b0'
 
+# The group of the key files that containers mount. On a Linux host a non-root container
+# cannot read a file that only the host user may read, so the Compose files give exactly
+# those containers this group (group_add) and `init` lets the group read the files.
+$secretsGid = 52000
+
 # UTF-8 without a byte order mark, as required for every generated file.
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
@@ -194,6 +199,7 @@ function New-EnvFile {
         $out.Add($line)
     }
     Write-EnvText $Target ([string[]]$out.ToArray())
+    Set-OwnerOnly $Target
     Write-Output "+ ${Label}: created .env ($count generated secrets)"
 }
 
@@ -419,13 +425,24 @@ function Write-Blocks {
     }
 }
 
-# Save-Secret DIRECTORY NAME: makes DIRECTORY/NAME.new the secret NAME.
+# Set-OwnerOnly PATH [MODE]: on Linux and macOS, restricts PATH to the host user, as
+# homebuddy.sh does. On Windows the permissions of the folder already apply.
+function Set-OwnerOnly {
+    param([string]$Path, [string]$Mode = '600')
+    if (-not (Test-Windows)) {
+        chmod $Mode $Path 2>$null
+    }
+}
+
+# Save-Secret DIRECTORY NAME: makes DIRECTORY/NAME.new the secret NAME, readable by the
+# host user only where the file system supports it.
 function Save-Secret {
     param([string]$Directory, [string]$Name)
     $pending = Join-Path $Directory "$Name.new"
     if (-not (Test-Path -LiteralPath $pending -PathType Leaf) -or (Get-Item -LiteralPath $pending).Length -eq 0) {
         Stop-Homebuddy "The helper image did not return $Name."
     }
+    Set-OwnerOnly $pending
     Move-Item -LiteralPath $pending -Destination (Join-Path $Directory $Name) -Force
 }
 
@@ -462,6 +479,7 @@ function Invoke-SigningKey {
     }
     $directory = Join-Path $service 'secrets'
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
+    Set-OwnerOnly $directory '700'
     Write-Blocks (Invoke-Helper $templateSigningKey) $directory
     Save-Secret $directory 'auth-signing-key.pem'
     Write-Output '+ authBuddy: created the signing key'
@@ -511,6 +529,7 @@ function Invoke-Tls {
     $serverKey = Join-Path $directory 'server.key'
     $serverCert = Join-Path $directory 'server.crt'
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
+    Set-OwnerOnly $directory '700'
 
     $haveCa = $false
     $caCreated = $false
@@ -674,6 +693,36 @@ function Invoke-PrepareSecrets {
     }
     Invoke-SigningKey
     Invoke-Tls $domain
+    Invoke-SecretAccess
+}
+
+# Invoke-SecretAccess: on a Linux host, lets the group $secretsGid read the mounted key
+# files. Elsewhere the file sharing of the engine does not apply host permissions.
+function Invoke-SecretAccess {
+    if (-not $IsLinux) {
+        return
+    }
+    $changed = $false
+    foreach ($name in @('authBuddy/secrets/auth-signing-key.pem', 'secrets/tls/server.key', 'secrets/tls/server.crt')) {
+        $file = Join-Path $root $name
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            continue
+        }
+        if ((@(stat -c '%g %a' $file) -join '').Trim() -ceq "$secretsGid 640") {
+            continue
+        }
+        docker run --rm --network none --user 0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER -v "${file}:/secret" --entrypoint sh $helperImage -c "chgrp $secretsGid /secret && chmod 640 /secret"
+        if ($LASTEXITCODE -ne 0) {
+            Stop-Homebuddy "Could not set the group of ${name}."
+        }
+        $changed = $true
+    }
+    if ($changed) {
+        Write-Output '+ secrets: key files made readable by the containers that mount them'
+    }
+    else {
+        Write-Output '= secrets: key file permissions are set'
+    }
 }
 
 # --- final summary --------------------------------------------------------------

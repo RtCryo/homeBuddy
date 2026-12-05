@@ -55,6 +55,11 @@ jobs:
       - name: Check the container hardening baseline
         run: bash scripts/ci/check-hardening.sh
 
+      # The runner is a clean Linux host, so file permissions apply as on a real installation.
+      - name: Check that containers can read their secrets
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/check-secret-access.sh
+
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest

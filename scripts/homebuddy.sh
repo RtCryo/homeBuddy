@@ -24,6 +24,11 @@ min_compose_minor=20
 # Every step that needs OpenSSL runs in it with --network none (design decision 4).
 helper_image="alpine/openssl:3.5.10@sha256:397a274428e17bcddd5c4b3a9d8d7ae8c37fe478ccba90456c4e2354153f86b0"
 
+# The group of the key files that containers mount. On a Linux host a non-root container
+# cannot read a file that only the host user may read, so the Compose files give exactly
+# those containers this group (group_add) and `init` lets the group read the files.
+secrets_gid=52000
+
 die() {
     echo "! $1" >&2
     exit 1
@@ -554,6 +559,27 @@ prepare_secrets() {
     fi
     ensure_signing_key
     ensure_tls "$domain"
+    ensure_secret_access
+}
+
+# ensure_secret_access: on a Linux host, lets the group secrets_gid read the mounted key
+# files. Elsewhere the file sharing of the engine does not apply host permissions.
+ensure_secret_access() {
+    local name changed=0
+    [ "$(uname -s)" = Linux ] || return 0
+    for name in authBuddy/secrets/auth-signing-key.pem secrets/tls/server.key secrets/tls/server.crt; do
+        [ -f "$root/$name" ] || continue
+        [ "$(stat -c '%g %a' "$root/$name")" = "$secrets_gid 640" ] && continue
+        docker run --rm --network none --user 0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER \
+            -v "$root/$name:/secret" --entrypoint sh "$helper_image" -c "chgrp $secrets_gid /secret && chmod 640 /secret" </dev/null \
+            || die "Could not set the group of $name."
+        changed=1
+    done
+    if [ "$changed" -eq 1 ]; then
+        echo "+ secrets: key files made readable by the containers that mount them"
+    else
+        echo "= secrets: key file permissions are set"
+    fi
 }
 
 # --- final summary --------------------------------------------------------------

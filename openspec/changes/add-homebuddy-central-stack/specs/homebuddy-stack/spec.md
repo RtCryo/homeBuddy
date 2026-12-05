@@ -41,7 +41,7 @@ The root workspace SHALL provide two equivalent scripts, `scripts/homebuddy.sh` 
 - **THEN** both print the same messages and exit with the same code
 
 ### Requirement: Secrets are generated once and never rotated silently
-`init` SHALL create each missing `.env` file (root and every service) from its `.env.example`, replacing every value marked as a secret in the example with a newly generated random value of at least 128 bits of entropy that contains only characters safe in `.env` files and JSON. For an existing `.env` file it SHALL add keys present in `.env.example` but missing from the file, generating secret values for them, and SHALL NOT change any existing value. It SHALL warn, without changing anything, when an existing secret still has a known placeholder or default value such as `change-me` or `minioadmin`. It SHALL generate the authBuddy signing key (RSA, at least 3072 bits, PKCS#8 PEM) when it is missing. Generated secret files and `.env` files SHALL be ignored by Git and SHALL be readable only by the host user where the host file system supports permissions. The scripts SHALL NOT print secret values.
+`init` SHALL create each missing `.env` file (root and every service) from its `.env.example`, replacing every value marked as a secret in the example with a newly generated random value of at least 128 bits of entropy that contains only characters safe in `.env` files and JSON. For an existing `.env` file it SHALL add keys present in `.env.example` but missing from the file, generating secret values for them, and SHALL NOT change any existing value. It SHALL warn, without changing anything, when an existing secret still has a known placeholder or default value such as `change-me` or `minioadmin`. It SHALL generate the authBuddy signing key (RSA, at least 3072 bits, PKCS#8 PEM) when it is missing. Generated secret files and `.env` files SHALL be ignored by Git and SHALL be readable only by the host user where the host file system supports permissions, with one exception: on a Linux host, `init` SHALL let a dedicated group (GID 52000) read the key and certificate files that containers mount, and the Compose configuration SHALL give that group to exactly the containers that mount them. The CA key is mounted by no container and stays readable by the host user only. The scripts SHALL NOT print secret values.
 
 #### Scenario: Fresh secrets
 - **WHEN** `init` runs on a machine without any `.env` file
@@ -54,6 +54,10 @@ The root workspace SHALL provide two equivalent scripts, `scripts/homebuddy.sh` 
 #### Scenario: New key in an example file
 - **WHEN** a service release adds a secret key to its `.env.example` and the operator runs `up`
 - **THEN** the key is appended to the existing `.env` with a generated value and all other lines are unchanged
+
+#### Scenario: Non-root containers read their keys on Linux
+- **WHEN** an unprivileged user runs `init` on a Linux host and Traefik and authBuddy start under their non-root users
+- **THEN** Traefik reads its TLS files and authBuddy reads its signing key, while users outside GID 52000 other than the host user cannot read them
 
 #### Scenario: Weak legacy value
 - **WHEN** an existing `.env` contains `POSTGRES_PASSWORD=change-me`

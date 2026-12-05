@@ -84,6 +84,8 @@ Alternative considered: Docker provider through the socket proxy. It keeps routi
 
 Renewal: the server certificate is renewed when it expires within 30 days or its SAN set differs. The CA is replaced only when the domain is outside its constraints. `ca.key` is never mounted into a container.
 
+Key access on Linux: Compose mounts a file secret as a bind mount, so the container sees the host's owner and mode, and a non-root user cannot read a mode-0600 file of the host user. `init` therefore sets the group `52000` and mode `0640` on `authBuddy/secrets/auth-signing-key.pem`, `server.key`, and `server.crt`, through a one-off helper that has only the `CHOWN` and `FOWNER` capabilities, and Traefik and auth-service join that group with `group_add`. A fixed, dedicated group keeps the files closed to the host user's own group. On Windows and macOS the engine's file sharing does not apply host permissions, so the scripts skip the step. `scripts/ci/check-secret-access.sh` checks every mounted secret on the CI runner.
+
 All OpenSSL work runs in a pinned helper image with `--network none` and **no bind mounts**: inputs (CA key and certificate when signing) go in over stdin, and the PEM outputs come back on stdout, framed by marker lines that the script splits into files. This avoids Windows path translation in `docker run -v` and the byte-mangling of binary output in Windows PowerShell 5.1, because every artifact is text. Random secrets come from the same helper (`openssl rand -hex 32`), so both scripts produce the same format.
 
 ### 5. Bootstrap scripts

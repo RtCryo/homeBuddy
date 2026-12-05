@@ -51,6 +51,10 @@ services:
     container_name: homebuddy-traefik
     # Non-root user of the image. No capabilities: it listens on ports above 1024 inside the container.
     user: "65532"
+    # The group of the mounted TLS files: on a Linux host only the host user and this group
+    # may read them (see secrets_gid in scripts/homebuddy.sh).
+    group_add:
+      - "52000"
     command:
       - --configFile=/etc/traefik/traefik.yml
     environment:

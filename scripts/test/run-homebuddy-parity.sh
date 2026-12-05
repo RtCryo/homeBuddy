@@ -61,6 +61,8 @@ snapshot() {
         cd "$dir" || exit 1
         find . -type f ! -path './scripts/*' | LC_ALL=C sort | while read -r file; do
             echo "== $file"
+            # Permissions and group, so that both scripts protect the files the same way.
+            stat -c 'mode=%a group=%g' "$file"
             case "$file" in
                 *.crt)
                     openssl x509 -in "$file" -noout -subject -issuer \
