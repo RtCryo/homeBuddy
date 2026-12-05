@@ -1,7 +1,8 @@
 # Central homeBuddy log store (see openspec homebuddy-logging).
 # Single-binary Loki with one tenant and filesystem storage in the `loki-data` volume.
-# `auth_enabled: false` is safe only because Loki joins the root default network alone:
-# no service stack joins that network, Traefik does not route it, and no host port is published.
+# `auth_enabled: false` is safe only because Loki joins the internal homebuddy-backend network
+# alone: no service container joins that network, Traefik does not route it, and no host port is
+# published.
 auth_enabled: false
 
 server:

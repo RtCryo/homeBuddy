@@ -1,0 +1,40 @@
+# Opt-in build mode of the central homeBuddy project (openspec change add-homebuddy-central-stack,
+# capability homebuddy-stack). It builds every application component from the service working
+# trees and tags it <service>-<component>:dev, so a local build never replaces a released image.
+#
+# Use it through the bootstrap: scripts/homebuddy.sh up --build (or homebuddy.ps1). Compose does
+# not load this file automatically, and it publishes no port. A plain `up` goes back to the
+# released images pinned in each service's .env; the version variables stay required here too.
+#
+# A new application component of any service gets its entry here.
+
+services:
+  authbuddy-auth-service:
+    image: authbuddy-auth-service:dev
+    build:
+      context: ./authBuddy/auth-service
+
+  finanzbuddy-api-gateway:
+    image: finanzbuddy-api-gateway:dev
+    build:
+      context: ./finanzBuddy/api-gateway
+
+  finanzbuddy-parser-service:
+    image: finanzbuddy-parser-service:dev
+    build:
+      context: ./finanzBuddy/parser-service
+
+  finanzbuddy-ui:
+    image: finanzbuddy-ui:dev
+    build:
+      context: ./finanzBuddy/ui
+
+  calendarbuddy-calendar-api:
+    image: calendarbuddy-calendar-api:dev
+    build:
+      context: ./calendarBuddy/calendar-api
+
+  calendarbuddy-ui:
+    image: calendarbuddy-ui:dev
+    build:
+      context: ./calendarBuddy/ui

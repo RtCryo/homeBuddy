@@ -12,6 +12,13 @@ scrape_configs:
         labels:
           service: homebuddy
 
+  # Traefik's internal entry point, reachable only on homebuddy-traefik-metrics.
+  - job_name: homebuddy-traefik
+    static_configs:
+      - targets: ["homebuddy-traefik:8082"]
+        labels:
+          service: homebuddy
+
   - job_name: authbuddy-auth-service
     metrics_path: /actuator/prometheus
     static_configs:

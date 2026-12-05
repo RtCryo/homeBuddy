@@ -1,0 +1,81 @@
+# Routers and services of the central Traefik (design decision 3; capability homebuddy-edge).
+# The host names come from HOMEBUDDY_DOMAIN (Go template). Traefik routes only to the product UIs
+# and Grafana. No API, database, broker, Prometheus, Loki, Tempo, Alloy, or authBuddy is routed.
+http:
+  routers:
+    # Plain HTTP for every host: lan-only, then a redirect to HTTPS on port 443.
+    redirect-to-https:
+      entryPoints:
+        - web
+      rule: 'PathPrefix(`/`)'
+      priority: 1
+      middlewares:
+        - lan-only
+        - redirect-https
+      service: noop@internal
+
+    finanzbuddy-auth:
+      entryPoints:
+        - websecure
+      rule: 'PathPrefix(`/api/auth/`) && (Host(`finanz.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`finanz.localhost`))'
+      priority: 200
+      middlewares:
+        - auth-edge
+      service: finanzbuddy-ui
+      tls: {}
+
+    finanzbuddy:
+      entryPoints:
+        - websecure
+      rule: 'Host(`finanz.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`finanz.localhost`)'
+      priority: 100
+      middlewares:
+        - finanz-edge
+      service: finanzbuddy-ui
+      tls: {}
+
+    calendarbuddy-auth:
+      entryPoints:
+        - websecure
+      rule: 'PathPrefix(`/api/auth/`) && (Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`))'
+      priority: 200
+      middlewares:
+        - auth-edge
+      service: calendarbuddy-ui
+      tls: {}
+
+    calendarbuddy:
+      entryPoints:
+        - websecure
+      rule: 'Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`)'
+      priority: 100
+      middlewares:
+        - edge-default
+      service: calendarbuddy-ui
+      tls: {}
+
+    grafana:
+      entryPoints:
+        - websecure
+      rule: 'Host(`monitoring.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`monitoring.localhost`)'
+      priority: 100
+      middlewares:
+        - edge-default
+      service: homebuddy-grafana
+      tls: {}
+
+  services:
+    finanzbuddy-ui:
+      loadBalancer:
+        servers:
+          - url: http://finanzbuddy-ui:8080
+
+    calendarbuddy-ui:
+      loadBalancer:
+        servers:
+          - url: http://calendarbuddy-ui:8080
+
+    homebuddy-grafana:
+      loadBalancer:
+        servers:
+          - url: http://homebuddy-grafana:3000

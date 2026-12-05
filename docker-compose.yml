@@ -1,94 +1,96 @@
-# Shared homeBuddy infrastructure (see openspec homebuddy-deployment and
-# homebuddy-monitoring).
+# homeBuddy central Compose project (openspec change add-homebuddy-central-stack).
 #
-# - Creates the `homebuddy` network that every service stack joins as an
-#   external network.
-# - Runs the central monitoring stack: the only Prometheus and the only Grafana
-#   of a host. It has no profile, so it starts locally and in production:
-#     docker compose up -d
-# - Runs the only Traefik that binds ports 80 and 443 on a host running
-#   several homeBuddy services. It starts under the `production` profile only:
-#     docker compose -f docker-compose.yml --profile production up -d
-#   Production uses `-f docker-compose.yml` so that the local override
-#   (docker-compose.override.yml, which publishes Grafana and Prometheus ports)
-#   is not loaded. On a development host create the network directly if you
-#   do not start this file:
-#     docker network create homebuddy
-# - Does NOT create the identity networks. Each product API reaches authBuddy
-#   over its own internal-only network `<service>-identity`, whose only members
-#   are that API and authBuddy. Compose creates only networks that a service in
-#   this file attaches to, and no service here may join them, so create them
-#   once on every host, production included:
-#     docker network create --internal finanzbuddy-identity
-#     docker network create --internal calendarbuddy-identity
-# - Does NOT create the metrics networks either. Each service has an
-#   internal-only network `<service>-metrics`, shared only by the central
-#   Prometheus and that service's scrape targets. They are external so that a
-#   service stack can start before this file; create them once on every host,
-#   production included:
-#     docker network create --internal authbuddy-metrics
-#     docker network create --internal finanzbuddy-metrics
-#     docker network create --internal calendarbuddy-metrics
+# This file is the only Compose file that starts homeBuddy. It includes the docker-compose.yml of every
+# service repository (authBuddy, finanzBuddy, calendarBuddy). Each included file keeps its own folder
+# for relative paths and its own .env for variables. Service keys equal container names.
 #
-# - Runs the central logging stack (see openspec homebuddy-logging): Loki, the
-#   only log store of a host, and Alloy, which reads stdout and stderr of every
-#   homebuddy-, authbuddy-, finanzbuddy-, and calendarbuddy- container through
-#   the read-only Docker socket. Both have no profile and always run, publish no
-#   host port locally or in production, and are not routed by Traefik. Read the
-#   logs in Grafana (dashboard "homeBuddy Logs", or Explore with Loki).
+# Start, stop, and inspect the whole stack with scripts/homebuddy.sh (or homebuddy.ps1). The bootstrap
+# (`init`) creates the root and service .env files, the secrets and the local certificate authority,
+# and the shared networks that this file uses as external networks; do not create them by hand.
 #
-# - Tracing (see openspec homebuddy-tracing): Tempo, the only trace store of a
-#   host, runs without a profile on the root default network only. Services send
-#   OTLP over HTTP to `homebuddy-alloy:4318` over their own `<service>-metrics`
-#   network; Alloy joins every metrics network for that, removes credential
-#   attributes, and forwards the spans to Tempo. Only Alloy's port 4318 is
-#   reachable there; nothing is published or routed by Traefik. Read traces in
-#   Grafana (dashboard "homeBuddy Traces", or Explore with Tempo).
+# Networks (design decision 2): homebuddy-ingress is the only network with outbound access and carries
+# only Traefik. homebuddy-edge is created by the bootstrap; Traefik, the product UIs, and Grafana join it.
+# Each homeBuddy network that is not listed as external here is internal.
 #
-# Do not run a service-local Traefik on a host that runs this one.
+# Host ports: only Traefik publishes ports, on HOMEBUDDY_BIND_ADDRESS (80 redirects to 443). No mode
+# publishes any other port.
+
 name: homebuddy
 
-# Bounds the Docker logs of the root containers; service stacks are unchanged.
+include:
+  - path: authBuddy/docker-compose.yml
+    project_directory: authBuddy
+    env_file: authBuddy/.env
+  - path: finanzBuddy/docker-compose.yml
+    project_directory: finanzBuddy
+    env_file: finanzBuddy/.env
+  - path: calendarBuddy/docker-compose.yml
+    project_directory: calendarBuddy
+    env_file: calendarBuddy/.env
+
 x-logging: &default-logging
   driver: json-file
   options:
     max-size: "10m"
     max-file: "3"
 
-services:
-  traefik:
-    image: traefik:v3.7.17
-    container_name: homebuddy-traefik
-    logging: *default-logging
-    profiles:
-      - production
-    restart: unless-stopped
-    command:
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--providers.docker.network=homebuddy"
-      - "--entrypoints.web.address=:80"
-      - "--entrypoints.websecure.address=:443"
-      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
-      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
-      - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
-      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
-      - "--certificatesresolvers.letsencrypt.acme.email=${TRAEFIK_ACME_EMAIL:-}"
-      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - traefik-acme:/letsencrypt
-    networks:
-      - homebuddy
+# Baseline of root capability homebuddy-container-hardening.
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  restart: unless-stopped
+  logging: *default-logging
 
-  prometheus:
+services:
+  homebuddy-traefik:
+    <<: *hardening
+    image: traefik:v3.8.0@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
+    container_name: homebuddy-traefik
+    # Non-root user of the image. No capabilities: it listens on ports above 1024 inside the container.
+    user: "65532"
+    # The group of the mounted TLS files: on a Linux host only the host user and this group
+    # may read them (see secrets_gid in scripts/homebuddy.sh).
+    group_add:
+      - "52000"
+    command:
+      - --configFile=/etc/traefik/traefik.yml
+    environment:
+      HOMEBUDDY_DOMAIN: ${HOMEBUDDY_DOMAIN:-homebuddy.home.arpa}
+    ports:
+      - "${HOMEBUDDY_BIND_ADDRESS:-0.0.0.0}:80:8080"
+      - "${HOMEBUDDY_BIND_ADDRESS:-0.0.0.0}:443:8443"
+    volumes:
+      - ./traefik:/etc/traefik:ro
+    # The buffering middleware (request body limits) writes requests and responses over 1 MiB to a
+    # temporary file. The size cap keeps parallel uploads well inside the memory limit.
+    tmpfs:
+      - /tmp:size=64m
+    secrets:
+      - source: tls_server_crt
+        target: tls-server.crt
+      - source: tls_server_key
+        target: tls-server.key
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    mem_limit: 256m
+    pids_limit: 256
+    networks:
+      - homebuddy-ingress
+      - homebuddy-edge
+      - homebuddy-traefik-metrics
+
+  homebuddy-prometheus:
+    <<: *hardening
     image: prom/prometheus:v3.16.0
     container_name: homebuddy-prometheus
-    logging: *default-logging
-    restart: unless-stopped
+    user: "65534"
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
@@ -96,72 +98,118 @@ services:
     volumes:
       - ./monitoring/prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+    pids_limit: 256
     networks:
-      - default
+      - homebuddy-backend
+      - homebuddy-traefik-metrics
       - authbuddy-metrics
       - finanzbuddy-metrics
       - calendarbuddy-metrics
 
-  grafana:
+  homebuddy-grafana:
+    <<: *hardening
     image: grafana/grafana:13.3.0
     container_name: homebuddy-grafana
-    logging: *default-logging
-    restart: unless-stopped
+    user: "472"
+    tmpfs:
+      - /tmp
     depends_on:
-      prometheus:
+      homebuddy-prometheus:
         condition: service_started
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
-      # Grafana serves /metrics without a sign-in by default; nothing scrapes it, and the portal
-      # must show nothing before sign-in.
+      # Nothing scrapes Grafana's own metrics, and the portal must show nothing before sign-in.
       GF_METRICS_ENABLED: "false"
-      GF_SERVER_ROOT_URL: ${MONITORING_DOMAIN:+https://}${MONITORING_DOMAIN:-http://localhost:3001}
-      GF_SECURITY_COOKIE_SECURE: ${GRAFANA_COOKIE_SECURE:-false}
+      GF_SERVER_ROOT_URL: https://monitoring.${HOMEBUDDY_DOMAIN:-homebuddy.home.arpa}/
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/homebuddy/homebuddy-overview.json
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=homebuddy"
-      - "traefik.http.routers.homebuddy-grafana.rule=Host(`${MONITORING_DOMAIN:-monitoring.invalid}`)"
-      - "traefik.http.routers.homebuddy-grafana.entrypoints=websecure"
-      - "traefik.http.routers.homebuddy-grafana.tls.certresolver=letsencrypt"
-      - "traefik.http.services.homebuddy-grafana.loadbalancer.server.port=3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    pids_limit: 256
     networks:
-      - default
-      - homebuddy
+      - homebuddy-edge
+      - homebuddy-backend
 
-  loki:
+  homebuddy-loki:
+    <<: *hardening
     image: grafana/loki:3.7.10
     container_name: homebuddy-loki
-    logging: *default-logging
-    restart: unless-stopped
+    user: "10001"
     command:
       - "-config.file=/etc/loki/loki.yml"
       - "-target=all"
     volumes:
       - ./monitoring/loki:/etc/loki:ro
       - loki-data:/loki
-    # Root default network only: Loki runs without authentication, so nothing outside the
-    # root stack may reach it.
+    tmpfs:
+      - /tmp
+    # No healthcheck: the image is distroless, so it contains no tool to run one (listed as an exception).
+    mem_limit: 1g
+    pids_limit: 256
     networks:
-      - default
+      - homebuddy-backend
 
-  alloy:
+  homebuddy-docker-socket-proxy:
+    <<: *hardening
+    # Only the read-only Docker API that Alloy needs (design decision 7). Reachable only on
+    # homebuddy-docker-api, and it publishes no port.
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
+    container_name: homebuddy-docker-socket-proxy
+    user: "65534"
+    group_add:
+      - "${DOCKER_SOCKET_GID:?Run scripts/homebuddy.sh init: DOCKER_SOCKET_GID is missing from .env}"
+    command:
+      - "-listenip=0.0.0.0"
+      - "-proxyport=2375"
+      - "-allowfrom=homebuddy-alloy"
+      - "-loglevel=INFO"
+      - "-logjson"
+      # Answers the image's own /healthcheck binary on localhost inside the container.
+      - "-allowhealthcheck"
+      # Everything else is rejected. Alloy needs the network list because its container discovery
+      # always reads it, and it pings the engine without an API version to negotiate one.
+      - "-allowGET=^(/_ping|/v[0-9.]+/(containers/json|containers/[a-zA-Z0-9_.-]+/(json|logs)|events|version|_ping|networks))$$"
+      - "-allowHEAD=^/_ping$$"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 64m
+    pids_limit: 64
+    networks:
+      - homebuddy-docker-api
+
+  homebuddy-alloy:
+    <<: *hardening
     image: grafana/alloy:v1.22.0
     container_name: homebuddy-alloy
-    logging: *default-logging
-    restart: unless-stopped
-    depends_on:
-      loki:
-        condition: service_started
-      # Started, not healthy: log collection must not wait for Tempo.
-      tempo:
-        condition: service_started
+    user: "473"
+    tmpfs:
+      - /tmp
     command:
       - "run"
       # Loopback only: on the metrics networks only the OTLP receiver (4318) is reachable.
@@ -170,66 +218,107 @@ services:
       - "/etc/alloy/config.alloy"
     volumes:
       - ./monitoring/alloy:/etc/alloy:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - alloy-data:/var/lib/alloy/data
-    # The metrics networks only to receive traces from services (homebuddy-tracing); Alloy
-    # never connects to a service container.
+    # The image has no wget or curl; bash asks Alloy's own readiness endpoint on loopback.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      homebuddy-loki:
+        condition: service_started
+      # Started, not healthy: log collection must not wait for Tempo.
+      homebuddy-tempo:
+        condition: service_started
+    mem_limit: 512m
+    pids_limit: 256
     networks:
-      - default
+      - homebuddy-docker-api
+      - homebuddy-backend
       - authbuddy-metrics
       - finanzbuddy-metrics
       - calendarbuddy-metrics
 
-  # The Tempo image is distroless and runs as uid 10001; a new named volume is owned by
-  # root. This one-shot container hands the volume to Tempo before it starts.
-  tempo-init:
+  # Sets the owner of the Tempo and Alloy volumes before the services start. Those images do not create
+  # the directories, so Docker creates the volumes owned by root. Root with three capabilities only
+  # (listed as an exception to the non-root rule).
+  homebuddy-volume-init:
     image: busybox:1.37.0
-    container_name: homebuddy-tempo-init
-    logging: *default-logging
-    restart: "no"
-    user: root
-    command: ["chown", "-R", "10001:10001", "/var/tempo"]
+    container_name: homebuddy-volume-init
+    user: "0"
+    command:
+      - sh
+      - -c
+      - "chown -R 10001:10001 /var/tempo && chown -R 473:473 /var/lib/alloy/data"
     volumes:
       - tempo-data:/var/tempo
+      - alloy-data:/var/lib/alloy/data
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    restart: "no"
+    logging: *default-logging
+    mem_limit: 32m
+    pids_limit: 32
     network_mode: none
 
-  tempo:
+  homebuddy-tempo:
+    <<: *hardening
     image: grafana/tempo:2.10.10
     container_name: homebuddy-tempo
-    logging: *default-logging
-    restart: unless-stopped
+    user: "10001"
     depends_on:
-      tempo-init:
+      homebuddy-volume-init:
         condition: service_completed_successfully
     command:
       - "-config.file=/etc/tempo/tempo.yml"
     volumes:
       - ./monitoring/tempo:/etc/tempo:ro
       - tempo-data:/var/tempo
-    # No Docker healthcheck: the image is distroless (no shell or HTTP client to probe /ready),
-    # and nothing waits for Tempo to be healthy. Check readiness from the root network:
-    #   docker run --rm --network homebuddy_default busybox wget -qO- http://tempo:3200/ready
-    # Root default network only: Tempo runs without authentication, and its query API must
-    # not be reachable from any service stack.
+    # No healthcheck: the image is distroless (no shell or HTTP client). Readiness is checked from the
+    # backend network (listed as an exception).
+    mem_limit: 1g
+    pids_limit: 256
     networks:
-      - default
+      - homebuddy-backend
+
+secrets:
+  tls_server_crt:
+    file: ./secrets/tls/server.crt
+  tls_server_key:
+    file: ./secrets/tls/server.key
 
 networks:
-  homebuddy:
-    name: homebuddy
+  homebuddy-ingress:
+    # Not internal: only Traefik joins it, so that Docker can publish 80 and 443.
     driver: bridge
+  homebuddy-edge:
+    external: true
+    name: homebuddy-edge
+  homebuddy-backend:
+    internal: true
+  homebuddy-docker-api:
+    internal: true
+  homebuddy-traefik-metrics:
+    internal: true
   authbuddy-metrics:
+    external: true
     name: authbuddy-metrics
-    external: true
   finanzbuddy-metrics:
+    external: true
     name: finanzbuddy-metrics
-    external: true
   calendarbuddy-metrics:
-    name: calendarbuddy-metrics
     external: true
+    name: calendarbuddy-metrics
 
 volumes:
-  traefik-acme:
   prometheus-data:
   grafana-data:
   loki-data:

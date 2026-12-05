@@ -1,6 +1,7 @@
 # Central homeBuddy trace store (see openspec homebuddy-tracing).
-# Monolithic Tempo with local storage in the `tempo-data` volume. Tempo joins only the root
-# default network: Alloy forwards traces to tempo:4317 and Grafana queries http://tempo:3200.
+# Monolithic Tempo with local storage in the `tempo-data` volume. Tempo joins only the internal
+# homebuddy-backend network: Alloy forwards traces to homebuddy-tempo:4317 and Grafana queries
+# http://homebuddy-tempo:3200.
 # Nothing else may reach it, because Tempo runs without authentication.
 
 server:

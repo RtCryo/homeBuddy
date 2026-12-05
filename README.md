@@ -15,8 +15,10 @@ The list of repositories, their URLs, and branches lives in [`repos.txt`](repos.
 ```bash
 git clone <homeBuddy root URL> homeBuddy
 cd homeBuddy
-scripts/repos.sh clone
+scripts/homebuddy.sh up
 ```
+
+`up` clones the service repositories itself (see [Running homeBuddy](#running-homebuddy)). To manage the repositories on their own, use the repository scripts.
 
 There are two equivalent scripts with the same commands and behavior; use whichever fits your shell:
 
@@ -42,59 +44,106 @@ On Windows, keep the workspace in a short path (for example `D:/repo/homeBuddy`)
 - **Root [`openspec/`](openspec/)**: contracts between services (identity token, network and routing, shared UI rules) and umbrella changes that coordinate several services.
 - **`<service>/openspec/`**: behavior inside that service.
 
-See [`AGENTS.md`](AGENTS.md) for the full rule and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system map and port registry.
+See [`AGENTS.md`](AGENTS.md) for the full rule and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system map and host ports.
 
-## Running locally
+## Running homeBuddy
 
-Each service has its own `docker-compose.yml` and `.env.example`; start authBuddy first, because the product services verify tokens against it. All stacks share the external Docker network `homebuddy`:
+One Compose project, `homebuddy`, runs every service together with the edge (Traefik), monitoring, logging, and tracing. You need Git and a running Docker engine with Compose 2.20 or later (on Windows: Rancher Desktop with the dockerd (moby) engine). Everything else, including OpenSSL, runs in containers.
 
-```bash
-docker network create homebuddy
-```
-
-Each product API reaches authBuddy over its own internal-only identity network instead of `homebuddy`. Create these once on every host, production included, because Compose cannot create them:
+**Fresh installations only.** The central stack creates new, empty volumes and migrates nothing from the earlier per-service stacks. Their volumes stay on disk, unused, so the applications start without the earlier data, user accounts included. Do not move an installation whose data you still need. To carry over the accounts only, follow authBuddy's [legacy import runbook](https://github.com/RtCryo/authBuddy/blob/main/docs/MIGRATION.md) before the first `up`.
 
 ```bash
-docker network create --internal finanzbuddy-identity
-docker network create --internal calendarbuddy-identity
+scripts/homebuddy.sh up          # bash
 ```
 
-Monitoring uses one more internal-only network per service, shared only by that service's components, the central Prometheus, and the central collector Alloy, which receives the services' traces over it. Create these once on every host, too:
+```powershell
+./scripts/homebuddy.ps1 up       # Windows PowerShell 5.1 or PowerShell 7
+```
+
+`up` prepares the machine and starts everything. It can be repeated at any time; what already exists is kept:
+
+1. Clones the missing service repositories from `repos.txt`.
+2. Creates each missing `.env` (root and every service) from its `.env.example`, with random secrets. Later it only appends keys that are new in an example; it never changes an existing value, and it warns about known placeholder passwords.
+3. Creates the authBuddy signing key and the local certificate authority with its server certificate (`secrets/tls/`) when they are missing.
+4. Creates the shared internal Docker networks.
+5. Starts the containers and waits until they are healthy, then prints the addresses and what other devices need.
+
+| Command | Effect |
+|---|---|
+| `init` | Prepare the machine (steps 1 to 4) without starting containers |
+| `up` | `init`, then start the released images pinned in each service's `.env` |
+| `up --build` | `init`, then build every application component from the service working trees and start those |
+| `down` | Stop and remove the containers; data volumes, networks, and secrets stay |
+| `status` | State and health of every container, and the addresses |
+
+Plain `up` after `up --build` goes back to the released images.
+
+| Address | Opens |
+|---|---|
+| `https://finanz.<HOMEBUDDY_DOMAIN>/` | finanzBuddy |
+| `https://calendar.<HOMEBUDDY_DOMAIN>/` | calendarBuddy |
+| `https://monitoring.<HOMEBUDDY_DOMAIN>/` | Grafana |
+
+`HOMEBUDDY_DOMAIN` is set in the root `.env` and defaults to `homebuddy.home.arpa`. On the host itself `https://finanz.localhost/`, `https://calendar.localhost/`, and `https://monitoring.localhost/` work without any DNS entry.
+
+Only Traefik publishes ports (80, which redirects, and 443). APIs, databases, Kafka, and the object storage have no host port; reach them inside their containers:
 
 ```bash
-docker network create --internal authbuddy-metrics
-docker network create --internal finanzbuddy-metrics
-docker network create --internal calendarbuddy-metrics
+docker exec -it finanzbuddy-postgres psql -U finanzbuddy -d finanzbuddy      # also: calendarbuddy, authbuddy
+docker exec -it finanzbuddy-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
 ```
 
-The root `docker-compose.yml` runs the central monitoring stack: one Prometheus and one Grafana for all services. Copy [`.env.example`](.env.example) to `.env`, set `GRAFANA_ADMIN_PASSWORD`, and start it:
+The database user and name are the ones in the service's `.env`; the commands above use the defaults. In Git Bash, prefix commands that pass a container path with `MSYS_NO_PATHCONV=1`.
 
-```bash
-cp .env.example .env
-docker compose up -d
-```
+### Trust the homeBuddy CA
 
-Grafana is then at <http://localhost:3001> and Prometheus at <http://localhost:9090>. Sign in to Grafana as `admin` with `GRAFANA_ADMIN_PASSWORD`; the homeBuddy overview opens first and each service has its own folder. Services whose stacks are not running show as down. Ports 3001 and 9090 must be free: stop finanzBuddy's own Prometheus and Grafana first if your finanzBuddy checkout still starts them.
+HTTPS uses a certificate from a certificate authority that `init` creates on this machine. Install `secrets/tls/homebuddy-ca.crt` on every device that opens homeBuddy, before the first visit. The CA is name-constrained: it can only issue certificates for `HOMEBUDDY_DOMAIN` and `localhost`, so trusting it does not let its key impersonate other sites. Never copy `ca.key` anywhere.
 
-Logging starts with the same command: Loki (`homebuddy-loki`) stores the logs and Alloy (`homebuddy-alloy`) collects stdout and stderr of every `homebuddy-`, `authbuddy-`, `finanzbuddy-`, and `calendarbuddy-` container, including stacks started later. Neither publishes a port. Read the logs in Grafana: open **homeBuddy Logs** from the overview (log volume, error lines, and a log view filterable by service and component), or use **Explore** with the `Loki` datasource and a query such as `{service="calendarbuddy", component="calendar-api"}`. Logs are kept for 15 days in the `loki-data` volume; check its size with:
+- **Windows:** run `certutil -user -addstore Root secrets\tls\homebuddy-ca.crt` and confirm the dialog. Chrome and Edge use this store. Firefox keeps its own: import the file under Settings, Privacy & Security, Certificates, View Certificates, Authorities.
+- **Android:** copy the file to the device, then open Settings, search for "CA certificate", and install it as a CA certificate. The menu names differ between vendors. Android warns that the network may be monitored; that warning applies to every user-installed CA.
+- **iOS and iPadOS:** send the file to the device (AirDrop or mail) and open it. Install the downloaded profile under Settings, then enable full trust under Settings, General, About, Certificate Trust Settings.
+
+Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new CA, and every device has to install it again. `init` says so when it happens.
+
+### Open homeBuddy from other devices
+
+1. **DNS.** Other devices must resolve the three host names to this computer. `up` prints the lines to add, for example `192.168.1.20 finanz.homebuddy.home.arpa calendar.homebuddy.home.arpa monitoring.homebuddy.home.arpa`. Add them to your router's DNS or run a local DNS server; not every router can add its own names. On a computer you can use the hosts file instead (`C:\Windows\System32\drivers\etc\hosts`, edited as administrator, or `/etc/hosts`). Give this computer a fixed address in the router so the entries stay right.
+2. **Windows firewall.** Set your home network to **Private** (Settings, Network & internet, the connection's properties), then run once in PowerShell as administrator:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "homeBuddy" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,443 -Profile Private -RemoteAddress LocalSubnet
+   ```
+
+   If Windows already asked whether to allow Rancher Desktop's `host-switch` and you allowed it on public networks, remove that rule: it is wider than this one.
+3. **Rancher Desktop** needs no setting: it listens for published ports on all addresses of this computer (`Get-NetTCPConnection -State Listen -LocalPort 443` shows `host-switch` on `::`).
+4. To use homeBuddy on this computer only, set `HOMEBUDDY_BIND_ADDRESS=127.0.0.1` in the root `.env` and run `up` again.
+
+**Never forward ports 80 or 443 on your router, and never open this computer to inbound connections over IPv6.** homeBuddy is built for the home network. Traefik refuses source addresses outside private ranges, but behind Rancher Desktop it does not see real source addresses: every connection arrives from an internal address of Rancher Desktop (`192.168.127.1` for connections to this computer's network address). There that check cannot stop anyone, so the router and the Windows firewall are the only protection. For the same reason the per-client rate limits, including the stricter one for sign-in, are shared by all devices on such a host.
+
+### Logs, metrics, and traces
+
+Sign in to Grafana as `admin` with `GRAFANA_ADMIN_PASSWORD` from the root `.env`. The homeBuddy overview opens first and each service has its own folder.
+
+Loki (`homebuddy-loki`) stores the logs and Alloy (`homebuddy-alloy`) collects stdout and stderr of every `homebuddy-`, `authbuddy-`, `finanzbuddy-`, and `calendarbuddy-` container. Alloy has no Docker socket; it reads the Docker API through a read-only proxy. Read the logs in Grafana: open **homeBuddy Logs** from the overview (log volume, error lines, and a log view filterable by service and component), or use **Explore** with the `Loki` datasource and a query such as `{service="calendarbuddy", component="calendar-api"}`. Logs are kept for 15 days in the `loki-data` volume; check its size with:
 
 ```bash
 docker system df -v | grep homebuddy_loki-data
 ```
 
-Tracing starts with the same command, too: Tempo (`homebuddy-tempo`) stores traces and Alloy receives them from the services on `homebuddy-alloy:4318` over their metrics networks. Neither publishes a port. Read traces in Grafana: open **homeBuddy Traces** from the overview (rate, error rate, and p95 duration of requests and Kafka messages per component, recent error traces, and the slowest recent traces, filterable by service and component), or use **Explore** with the `Tempo` datasource and a TraceQL query such as `{resource.service.name="calendarbuddy-calendar-api" && status=error}`. A span's logs link opens its service's log lines with the trace id, and a trace id in a log line links back to the trace.
+Tempo (`homebuddy-tempo`) stores traces and Alloy receives them from the services on `homebuddy-alloy:4318` over their metrics networks. Read traces in Grafana: open **homeBuddy Traces** from the overview (rate, error rate, and p95 duration of requests and Kafka messages per component, recent error traces, and the slowest recent traces, filterable by service and component), or use **Explore** with the `Tempo` datasource and a TraceQL query such as `{resource.service.name="calendarbuddy-calendar-api" && status=error}`. A span's logs link opens its service's log lines with the trace id, and a trace id in a log line links back to the trace.
 
-Every request is traced by default. To lower a component's sampling probability, set its variable in that service's `.env` (for example `CALENDAR_API_TRACING_SAMPLING_PROBABILITY=0.2`; `0` turns tracing off for requests that start there) and recreate the component with `docker compose up -d`. Traces are kept for 15 days in the `tempo-data` volume; check its size with:
+Every request is traced by default. To lower a component's sampling probability, set its variable in that service's `.env` (for example `CALENDAR_API_TRACING_SAMPLING_PROBABILITY=0.2`; `0` turns tracing off for requests that start there) and run `up` again. Traces are kept for 15 days in the `tempo-data` volume; check its size with:
 
 ```bash
 docker system df -v | grep homebuddy_tempo-data
 ```
 
-On a production host, the same file also runs the shared Traefik, the only container that binds ports 80 and 443, and publishes Grafana on `MONITORING_DOMAIN` over HTTPS (create a DNS record for it first). Set `GRAFANA_ADMIN_PASSWORD`, `MONITORING_DOMAIN`, `GRAFANA_COOKIE_SECURE=true`, and `TRAEFIK_ACME_EMAIL` in `.env`. Start it without the local override, which would publish Grafana and Prometheus on host ports:
+### If `up` fails
 
-```bash
-docker compose -f docker-compose.yml --profile production up -d
-```
+- The messages above the last line come from Docker Compose or the failing step. `scripts/homebuddy.sh status` shows which container is unhealthy; `docker logs <container>` shows why.
+- `Network ... does not have the subnet ... and has ... containers attached` means a network from an earlier setup is still in use. Run `scripts/homebuddy.sh down`, then `up` again.
+- `Could not create the network ... with the subnet ...` means another Docker network uses the fixed range of an identity network (`172.16.101.0/24` or `172.16.102.0/24`). Find it with `docker network ls` and `docker network inspect`, remove it, and run `up` again.
+- `all predefined address pools have been fully subnetted` means Docker has no free address range for another network. Remove networks you no longer use (`docker network ls`, `docker network rm`), or enlarge `default-address-pools` in the engine configuration.
 
 ## Delivery and releases
 
@@ -102,16 +151,9 @@ Every repository, this one included, is checked by one GitHub Actions workflow (
 
 - **Conventional Commits titles.** Pull requests are squash-merged and the pull-request title becomes the commit on `main`, so the title must read `type(scope): summary` with one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, or `revert`; `!` marks a breaking change (`feat!: drop the legacy login endpoint`). A check blocks other titles.
 - **Release pull requests.** In each service repository, release-please keeps one open pull request that proposes the next version (`fix` and `perf` raise the patch version, `feat` the minor, `!` the major) and its `CHANGELOG.md` entries. Merging it creates the tag `vX.Y.Z` and a GitHub Release, and publishes every deployable image of that repository to `ghcr.io/rtcryo/<service>-<component>` with the tags `X.Y.Z` and `X.Y`. The release notes list each image with its digest. The root repository has no releases.
-- **Deploying a version.** Production Compose files use the released images, pinned by a version variable per service: `AUTHBUDDY_VERSION`, `FINANZBUDDY_VERSION`, `CALENDARBUDDY_VERSION`. Set it in the service's `.env` (`.env.example` names the latest release), then pull and recreate; no registry login is needed because the packages are public:
-
-  ```bash
-  docker compose -f docker-compose.yml pull
-  docker compose -f docker-compose.yml up -d
-  ```
-
-  Starting the production file without the variable fails and names it. Deploy authBuddy first, because the product services verify tokens against it.
-- **Rolling back.** Set the variable to the previous released version and run the same two commands. If a release added a database migration, roll the migration back first (see the service README).
-- **Local development.** `docker compose up --build` in a service repository builds every component from the working tree and tags the images `<service>-<component>:dev`; the version variable from `.env.example` is still required but never pulls an image for those components.
+- **Deploying a version.** The Compose files use the released images, pinned by a version variable per service: `AUTHBUDDY_VERSION`, `FINANZBUDDY_VERSION`, `CALENDARBUDDY_VERSION`. Set it in the service's `.env` (`.env.example` names the latest release) and run `scripts/homebuddy.sh up`, which pulls the images and recreates only the changed containers. No registry login is needed because the packages are public. `init` never changes an existing value, so a new release does not move your versions by itself.
+- **Rolling back.** Set the variable to the previous released version and run `up` again. If a release added a database migration, roll the migration back first (see the service README). This works between releases made for the central stack. A release made before the move to the central stack cannot run in it: its UI listens on port 80, and the central stack expects 8080. To go back across that boundary, run `scripts/homebuddy.sh down`, check out the previous commits of the four repositories, and start the earlier stacks; their volumes are unchanged, and data entered in the central stack stays in its own volumes.
+- **Local development.** `scripts/homebuddy.sh up --build` builds every component from the working trees and tags the images `<service>-<component>:dev`; the version variables are still required but never pull an image for those components.
 - **Verifying an image.** `gh attestation verify oci://ghcr.io/rtcryo/<service>-<component>:X.Y.Z --owner RtCryo` proves which workflow and commit built it.
 
 Run the script tests locally with `scripts/test/run-repos-tests.sh` (bash) or `./scripts/test/run-repos-tests.ps1` (Windows PowerShell 5.1 or PowerShell 7). They run `clone`, `pull`, and `status` of `repos.sh` or `repos.ps1` against local fixture repositories and compare the output and exit code with `scripts/test/expected/`, so the two scripts cannot drift apart.

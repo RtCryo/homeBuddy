@@ -29,21 +29,36 @@ jobs:
       - name: Validate OpenSpec changes and specs
         run: npx --yes @fission-ai/openspec@1.13.2 validate --all --strict --no-interactive
 
+  # The central stack includes the Compose files of the service repositories (default branches),
+  # so a service change that collides or drops the hardening baseline fails here.
   compose:
     name: Compose
     runs-on: ubuntu-latest
-    # CI-only values for every variable the Compose file requires.
-    env:
-      GRAFANA_ADMIN_PASSWORD: ci
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Validate the development configuration
-        run: docker compose config --quiet
+      - name: Clone the service repositories
+        run: bash scripts/repos.sh clone
 
-      - name: Validate the production configuration
-        run: docker compose -f docker-compose.yml --profile production config --quiet
+      # The runner has a Docker engine, so `init` runs in full: .env files, secrets,
+      # certificates, and the shared networks that the Compose files expect.
+      - name: Prepare the workspace
+        run: bash scripts/homebuddy.sh init
+
+      - name: Validate the default configuration
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Validate the build configuration
+        run: docker compose -f docker-compose.yml -f docker-compose.build.yml config --quiet
+
+      - name: Check the container hardening baseline
+        run: bash scripts/ci/check-hardening.sh
+
+      # The runner is a clean Linux host, so file permissions apply as on a real installation.
+      - name: Check that containers can read their secrets
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/check-secret-access.sh
 
   shellcheck:
     name: ShellCheck
@@ -53,7 +68,35 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Lint the shell scripts
-        run: shellcheck scripts/repos.sh scripts/test/*.sh
+        run: shellcheck scripts/repos.sh scripts/homebuddy.sh scripts/ci/*.sh scripts/test/*.sh
+
+  psscriptanalyzer:
+    name: PSScriptAnalyzer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Lint the PowerShell scripts
+        shell: pwsh
+        run: |
+          $findings = @('scripts/repos.ps1', 'scripts/homebuddy.ps1' |
+            ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Settings ./scripts/PSScriptAnalyzerSettings.psd1 })
+          $findings | Format-Table ScriptName, Line, RuleName, Message -Wrap | Out-String -Width 200
+          if ($findings.Count -gt 0) { exit 1 }
+
+  bootstrap-parity:
+    name: Bootstrap parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Clone the service repositories
+        run: bash scripts/repos.sh clone
+
+      - name: Compare homebuddy.sh init with homebuddy.ps1 init
+        run: bash scripts/test/run-homebuddy-parity.sh
 
   scripts-linux:
     name: Scripts (bash)
@@ -89,7 +132,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [openspec, compose, shellcheck, scripts-linux, scripts-windows]
+    needs: [openspec, compose, shellcheck, psscriptanalyzer, bootstrap-parity, scripts-linux, scripts-windows]
     runs-on: ubuntu-latest
     steps:
       - name: Check the results of the needed jobs

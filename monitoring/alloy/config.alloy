@@ -1,11 +1,12 @@
 // Central homeBuddy log collector (see openspec homebuddy-logging).
-// Tails stdout and stderr of every homeBuddy container through the read-only Docker
-// socket and pushes the lines to the central Loki. Containers of other projects on the
-// same host are dropped before they are tailed.
+// Tails stdout and stderr of every homeBuddy container and pushes the lines to the central
+// Loki. Alloy has no Docker socket: it reads the Docker API through the read-only,
+// allow-listed homebuddy-docker-socket-proxy (see openspec homebuddy-container-hardening).
+// Containers of other projects on the same host are dropped before they are tailed.
 
 // List the containers on the host. Containers started later are picked up on refresh.
 discovery.docker "containers" {
-	host             = "unix:///var/run/docker.sock"
+	host             = "tcp://homebuddy-docker-socket-proxy:2375"
 	refresh_interval = "5s"
 }
 
@@ -29,9 +30,13 @@ discovery.relabel "homebuddy" {
 		replacement   = "$1"
 	}
 
+	// `component` is the container name without its service prefix (for example
+	// `calendar-api`). Compose service keys equal container names, so they are not used.
 	rule {
-		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy)-(.*)"
 		target_label  = "component"
+		replacement   = "$2"
 	}
 
 	rule {
@@ -53,7 +58,7 @@ discovery.relabel "stream" {
 }
 
 loki.source.docker "homebuddy" {
-	host          = "unix:///var/run/docker.sock"
+	host          = "tcp://homebuddy-docker-socket-proxy:2375"
 	targets       = discovery.relabel.homebuddy.output
 	relabel_rules = discovery.relabel.stream.rules
 	forward_to    = [loki.write.central.receiver]
@@ -66,7 +71,7 @@ loki.source.docker "homebuddy" {
 // after a restart either, so it is not used.
 loki.write "central" {
 	endpoint {
-		url = "http://loki:3100/loki/api/v1/push"
+		url = "http://homebuddy-loki:3100/loki/api/v1/push"
 
 		// 0 retries forever; the default of 10 drops a batch after about 8.5 minutes.
 		max_backoff_retries = 0
@@ -78,7 +83,7 @@ loki.write "central" {
 // Central homeBuddy trace receiver (see openspec homebuddy-tracing).
 // Services send OTLP over HTTP to homebuddy-alloy:4318 over their <service>-metrics network.
 // Alloy removes attributes that may carry credentials, batches the spans, and forwards them
-// to the central Tempo on the root default network. Tempo itself joins no service network.
+// to the central Tempo on homebuddy-backend. Tempo itself joins no service network.
 
 // HTTP only: no gRPC listener, so 4318 is the only port services can reach. Alloy's own
 // HTTP server (UI, debug, /metrics) listens on 127.0.0.1:12345 only (see docker-compose.yml).
@@ -156,9 +161,9 @@ otelcol.processor.batch "default" {
 // once it is full. There is no persistent queue.
 otelcol.exporter.otlp "tempo" {
 	client {
-		endpoint = "tempo:4317"
+		endpoint = "homebuddy-tempo:4317"
 
-		// Plain gRPC: the traffic stays on the root default network.
+		// Plain gRPC: the traffic stays on the internal homebuddy-backend network.
 		tls {
 			insecure = true
 		}
