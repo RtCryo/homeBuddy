@@ -3,6 +3,6 @@
 # the root repository ignores these folders (see .gitignore).
 #
 # name           url                                          branch
-authBuddy        https://github.com/RtCryo/authBuddy.git       main
-finanzBuddy      https://github.com/RtCryo/finanzBuddy.git     main
-calendarBuddy    https://github.com/RtCryo/calendarBuddy.git   main
+authBuddy        https://github.com/RtCryo/authBuddy.git       adopt-auth-central-stack
+finanzBuddy      https://github.com/RtCryo/finanzBuddy.git     adopt-finanz-central-stack
+calendarBuddy    https://github.com/RtCryo/calendarBuddy.git   adopt-calendar-central-stack
