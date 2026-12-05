@@ -1,0 +1,15 @@
+{
+  "homebuddy-volume-init": {
+    "non-root-user": "One-shot that changes the owner of the Tempo and Alloy volumes, which only root can do.",
+    "cap-add:CHOWN": "Changes the owner of the volume directories.",
+    "cap-add:FOWNER": "Changes files it does not own while handing the volumes over.",
+    "cap-add:DAC_OVERRIDE": "Enters directories of an earlier owner while handing the volumes over.",
+    "healthcheck": "One-shot: it runs one command and exits."
+  },
+  "homebuddy-loki": {
+    "healthcheck": "The image is distroless: it contains no tool that can run a healthcheck."
+  },
+  "homebuddy-tempo": {
+    "healthcheck": "The image is distroless: it contains no tool that can run a healthcheck."
+  }
+}

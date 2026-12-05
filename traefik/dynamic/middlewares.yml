@@ -1,0 +1,90 @@
+# Middlewares of the central Traefik (design decision 3; capability homebuddy-edge).
+http:
+  middlewares:
+    # Only private and loopback source addresses are served; everything else gets 403 before routing.
+    lan-only:
+      ipAllowList:
+        sourceRange:
+          - 127.0.0.0/8
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - 169.254.0.0/16
+          - ::1/128
+          - fc00::/7
+          - fe80::/10
+
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: strict-origin-when-cross-origin
+        permissionsPolicy: camera=(), microphone=(), geolocation=(), payment=()
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""
+
+    # Per client address: 100 requests per second on average, bursts of 200.
+    rate-limit:
+      rateLimit:
+        average: 100
+        burst: 200
+
+    # Sign-in and registration paths: 1 request per second on average, bursts of 10.
+    auth-rate-limit:
+      rateLimit:
+        average: 1
+        burst: 10
+        period: 1s
+
+    # At most 50 concurrent requests per client address.
+    in-flight:
+      inFlightReq:
+        amount: 50
+
+    body-1m:
+      buffering:
+        maxRequestBodyBytes: 1048576
+
+    body-16m:
+      buffering:
+        maxRequestBodyBytes: 16777216
+
+    # Plain HTTP goes to HTTPS on the host port 443, stated explicitly because the internal
+    # websecure entry point listens on 8443.
+    redirect-https:
+      redirectScheme:
+        scheme: https
+        port: "443"
+        permanent: true
+
+    edge-default:
+      chain:
+        middlewares:
+          - lan-only
+          - secure-headers
+          - rate-limit
+          - in-flight
+          - body-1m
+
+    # finanzBuddy accepts statement uploads of up to 16 MiB.
+    finanz-edge:
+      chain:
+        middlewares:
+          - lan-only
+          - secure-headers
+          - rate-limit
+          - in-flight
+          - body-16m
+
+    # /api/auth/ on a product host: the stricter per-client limit applies before the UI proxy.
+    auth-edge:
+      chain:
+        middlewares:
+          - lan-only
+          - secure-headers
+          - auth-rate-limit
+          - in-flight
+          - body-1m

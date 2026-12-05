@@ -1,0 +1,27 @@
+# TLS of the central Traefik (design decision 3; capability homebuddy-edge). The server certificate
+# and key are Compose file secrets, created by the bootstrap in secrets/tls and mounted read-only.
+tls:
+  certificates:
+    - certFile: /run/secrets/tls-server.crt
+      keyFile: /run/secrets/tls-server.key
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /run/secrets/tls-server.crt
+        keyFile: /run/secrets/tls-server.key
+  options:
+    default:
+      # TLS 1.2 and 1.3 only. TLS 1.3 suites are fixed by Go; TLS 1.2 uses forward-secret AEAD suites.
+      minVersion: VersionTLS12
+      # A request whose SNI is not one of the served host names gets no certificate.
+      sniStrict: true
+      curvePreferences:
+        - X25519
+        - CurveP256
+      cipherSuites:
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+        - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256

@@ -11,3 +11,6 @@
 .opencode/
 .claude/
 .agents/
+
+# Generated secrets of the root stack (scripts/homebuddy.sh): TLS CA, server certificate
+/secrets/

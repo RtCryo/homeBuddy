@@ -1,0 +1,71 @@
+# Static configuration of the central Traefik (openspec change add-homebuddy-central-stack,
+# design decision 3; capability homebuddy-edge). Routes come from traefik/dynamic/ through the file
+# provider, so Traefik never talks to the Docker API and has no Docker socket.
+#
+# Entry points: web (:8080, redirects to HTTPS on the host port 443), websecure (:8443, HTTPS),
+# and internal (:8082, ping and metrics, reachable only on homebuddy-traefik-metrics). Compose maps
+# host ports 80 and 443 to web and websecure.
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+api:
+  dashboard: false
+
+log:
+  level: WARN
+
+accessLog:
+  format: json
+  fields:
+    defaultMode: keep
+    headers:
+      # Authorization and cookie values never reach the log (homebuddy-edge).
+      defaultMode: drop
+
+entryPoints:
+  web:
+    address: ":8080"
+    forwardedHeaders:
+      # Client-sent X-Forwarded-* and Forwarded headers are ignored; Traefik sets its own.
+      insecure: false
+    http:
+      # Headers whose names alias other headers (X_Auth_User for X-Auth-User) are rejected, so that a
+      # client cannot spoof the headers that Traefik and the UIs derive from names.
+      aliasHeadersStrategy: reject
+    transport:
+      respondingTimeouts:
+        readTimeout: 60s
+        writeTimeout: 60s
+        idleTimeout: 180s
+  websecure:
+    address: ":8443"
+    forwardedHeaders:
+      insecure: false
+    http:
+      aliasHeadersStrategy: reject
+    transport:
+      respondingTimeouts:
+        readTimeout: 60s
+        writeTimeout: 60s
+        idleTimeout: 180s
+  internal:
+    address: ":8082"
+    http:
+      aliasHeadersStrategy: reject
+
+ping:
+  entryPoint: internal
+
+metrics:
+  prometheus:
+    entryPoint: internal
+    addEntryPointsLabels: true
+    addRoutersLabels: true
+    addServicesLabels: true
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
