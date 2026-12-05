@@ -18,6 +18,14 @@ if [ "${CI:-}" != "true" ] && [ "${HOMEBUDDY_PARITY_LOCAL:-}" != "1" ]; then
     exit 2
 fi
 
+# Pull the helper image first: on a clean machine its pull progress would otherwise appear
+# only in the output of the script that runs first.
+helper_image="$(sed -n 's/^helper_image="\(.*\)"$/\1/p' "$root/scripts/homebuddy.sh")"
+if ! docker pull --quiet "$helper_image" >/dev/null; then
+    echo "! parity: cannot pull the helper image of scripts/homebuddy.sh" >&2
+    exit 2
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
