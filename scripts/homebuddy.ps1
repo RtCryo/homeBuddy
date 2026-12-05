@@ -546,7 +546,7 @@ function Invoke-Tls {
         Save-Secret $directory 'ca.key'
         Save-Secret $directory 'ca.crt'
         $caCreated = $true
-        Write-Output '+ TLS: created the homeBuddy CA'
+        Write-Output '+ TLS: created the homeBuddy certificate authority'
     }
 
     $hadServer = Test-Path -LiteralPath $serverCert -PathType Leaf
