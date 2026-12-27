@@ -41,3 +41,13 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /var/lib/grafana/dashboards/calendarbuddy
+  - name: voiceBuddy
+    orgId: 1
+    folder: voiceBuddy
+    folderUid: voicebuddy
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards/voicebuddy

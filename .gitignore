@@ -2,6 +2,7 @@
 /authBuddy/
 /finanzBuddy/
 /calendarBuddy/
+/voiceBuddy/
 
 # Local environment and editor files
 .env

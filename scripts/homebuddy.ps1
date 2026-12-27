@@ -452,11 +452,11 @@ function Test-Domain {
     return ($Domain -cmatch '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$')
 }
 
-# Get-ExpectedNames DOMAIN: the six host names that Traefik serves, sorted ordinally.
+# Get-ExpectedNames DOMAIN: the eight host names that Traefik serves, sorted ordinally.
 function Get-ExpectedNames {
     param([string]$Domain)
     $names = @()
-    foreach ($hostName in @('finanz', 'calendar', 'monitoring')) {
+    foreach ($hostName in @('finanz', 'calendar', 'voice', 'monitoring')) {
         foreach ($suffix in @($Domain, 'localhost')) {
             $names += "$hostName.$suffix"
         }
@@ -505,7 +505,7 @@ function Test-CaPermits {
 }
 
 # Test-ServerCertificate DOMAIN CERT_PATH: true when the certificate is valid for at least
-# 30 more days and its DNS names are exactly the six expected names.
+# 30 more days and its DNS names are exactly the eight expected names.
 function Test-ServerCertificate {
     param([string]$Domain, [string]$CertPath)
     $script = $templateInspectServer.Replace('@CERT@', (Read-Text $CertPath))
@@ -555,7 +555,7 @@ function Invoke-Tls {
     }
     else {
         $sans = @()
-        foreach ($hostName in @('finanz', 'calendar', 'monitoring')) {
+        foreach ($hostName in @('finanz', 'calendar', 'voice', 'monitoring')) {
             foreach ($suffix in @($Domain, 'localhost')) {
                 $sans += "DNS:$hostName.$suffix"
             }
@@ -683,6 +683,10 @@ function Invoke-Networks {
     Invoke-Network 'authbuddy-metrics'
     Invoke-Network 'finanzbuddy-metrics'
     Invoke-Network 'calendarbuddy-metrics'
+    Invoke-Network 'voicebuddy-identity' '172.16.103.0/24'
+    Invoke-Network 'voicebuddy-metrics'
+    Invoke-Network 'voicebuddy-embed'
+    Invoke-Network 'calendarbuddy-voice'
 }
 
 # Invoke-PrepareSecrets: the signing key and the certificates, after the .env files exist.
@@ -763,6 +767,7 @@ function Write-Addresses {
     Write-Output 'Addresses:'
     Write-Output ('  {0,-14} https://{1}.{2}/' -f 'finanzBuddy', 'finanz', $Domain)
     Write-Output ('  {0,-14} https://{1}.{2}/' -f 'calendarBuddy', 'calendar', $Domain)
+    Write-Output ('  {0,-14} https://{1}.{2}/' -f 'voiceBuddy', 'voice', $Domain)
     Write-Output ('  {0,-14} https://{1}.{2}/' -f 'monitoring', 'monitoring', $Domain)
 }
 
@@ -784,7 +789,7 @@ function Write-Summary {
         $addresses = @('<address>')
     }
     foreach ($address in $addresses) {
-        Write-Output "  $address finanz.$domain calendar.$domain monitoring.$domain"
+        Write-Output "  $address finanz.$domain calendar.$domain voice.$domain monitoring.$domain"
     }
     if (Test-Windows) {
         Write-Output ''

@@ -38,3 +38,8 @@ services:
     image: calendarbuddy-ui:dev
     build:
       context: ./calendarBuddy/ui
+
+  voicebuddy-app:
+    image: voicebuddy-app:dev
+    build:
+      context: ./voiceBuddy

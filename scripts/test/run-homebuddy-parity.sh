@@ -11,7 +11,7 @@
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-networks="homebuddy-edge finanzbuddy-identity calendarbuddy-identity authbuddy-metrics finanzbuddy-metrics calendarbuddy-metrics"
+networks="homebuddy-edge finanzbuddy-identity calendarbuddy-identity authbuddy-metrics finanzbuddy-metrics calendarbuddy-metrics voicebuddy-identity voicebuddy-metrics voicebuddy-embed calendarbuddy-voice"
 
 if [ "${CI:-}" != "true" ] && [ "${HOMEBUDDY_PARITY_LOCAL:-}" != "1" ]; then
     echo "! parity: this test re-creates the shared homeBuddy networks; see the header." >&2

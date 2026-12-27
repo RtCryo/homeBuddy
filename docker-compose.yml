@@ -1,7 +1,7 @@
 # homeBuddy central Compose project (openspec change add-homebuddy-central-stack).
 #
 # This file is the only Compose file that starts homeBuddy. It includes the docker-compose.yml of every
-# service repository (authBuddy, finanzBuddy, calendarBuddy). Each included file keeps its own folder
+# service repository (authBuddy, finanzBuddy, calendarBuddy, voiceBuddy). Each included file keeps its own folder
 # for relative paths and its own .env for variables. Service keys equal container names.
 #
 # Start, stop, and inspect the whole stack with scripts/homebuddy.sh (or homebuddy.ps1). The bootstrap
@@ -10,7 +10,8 @@
 #
 # Networks (design decision 2): homebuddy-ingress is the only network with outbound access and carries
 # only Traefik. homebuddy-edge is created by the bootstrap; Traefik, the product UIs, and Grafana join it.
-# Each homeBuddy network that is not listed as external here is internal.
+# Each homeBuddy network that is not listed as external here is internal. The one other exception is
+# voiceBuddy's voicebuddy-egress, which only its relay to the speech provider joins.
 #
 # Host ports: only Traefik publishes ports, on HOMEBUDDY_BIND_ADDRESS (80 redirects to 443). No mode
 # publishes any other port.
@@ -27,6 +28,9 @@ include:
   - path: calendarBuddy/docker-compose.yml
     project_directory: calendarBuddy
     env_file: calendarBuddy/.env
+  - path: voiceBuddy/docker-compose.yml
+    project_directory: voiceBuddy
+    env_file: voiceBuddy/.env
 
 x-logging: &default-logging
   driver: json-file
@@ -111,6 +115,7 @@ services:
       - authbuddy-metrics
       - finanzbuddy-metrics
       - calendarbuddy-metrics
+      - voicebuddy-metrics
 
   homebuddy-grafana:
     <<: *hardening
@@ -239,6 +244,7 @@ services:
       - authbuddy-metrics
       - finanzbuddy-metrics
       - calendarbuddy-metrics
+      - voicebuddy-metrics
 
   # Sets the owner of the Tempo and Alloy volumes before the services start. Those images do not create
   # the directories, so Docker creates the volumes owned by root. Root with three capabilities only
@@ -317,6 +323,9 @@ networks:
   calendarbuddy-metrics:
     external: true
     name: calendarbuddy-metrics
+  voicebuddy-metrics:
+    external: true
+    name: voicebuddy-metrics
 
 volumes:
   prometheus-data:

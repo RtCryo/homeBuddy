@@ -1,6 +1,6 @@
 # homeBuddy
 
-This file applies to the root workspace and to every service repository below it (`authBuddy/`, `finanzBuddy/`, `calendarBuddy/`).
+This file applies to the root workspace and to every service repository below it (`authBuddy/`, `finanzBuddy/`, `calendarBuddy/`, `voiceBuddy/`).
 
 ## Language
 

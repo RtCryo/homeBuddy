@@ -7,6 +7,7 @@ homeBuddy is a family of household services that share one family account. This 
 | authBuddy | Shared homeBuddy accounts, sign-in, token issuance | `authBuddy/` |
 | finanzBuddy | Bank statements, transactions, tags | `finanzBuddy/` |
 | calendarBuddy | Family calendar with members and appointments | `calendarBuddy/` |
+| voiceBuddy | Voice control of the other services, and its settings | `voiceBuddy/` |
 
 The list of repositories, their URLs, and branches lives in [`repos.txt`](repos.txt).
 
@@ -82,9 +83,10 @@ Plain `up` after `up --build` goes back to the released images.
 |---|---|
 | `https://finanz.<HOMEBUDDY_DOMAIN>/` | finanzBuddy |
 | `https://calendar.<HOMEBUDDY_DOMAIN>/` | calendarBuddy |
+| `https://voice.<HOMEBUDDY_DOMAIN>/` | voiceBuddy settings and usage |
 | `https://monitoring.<HOMEBUDDY_DOMAIN>/` | Grafana |
 
-`HOMEBUDDY_DOMAIN` is set in the root `.env` and defaults to `homebuddy.home.arpa`. On the host itself `https://finanz.localhost/`, `https://calendar.localhost/`, and `https://monitoring.localhost/` work without any DNS entry.
+`HOMEBUDDY_DOMAIN` is set in the root `.env` and defaults to `homebuddy.home.arpa`. On the host itself `https://finanz.localhost/`, `https://calendar.localhost/`, `https://voice.localhost/`, and `https://monitoring.localhost/` work without any DNS entry.
 
 Only Traefik publishes ports (80, which redirects, and 443). APIs, databases, Kafka, and the object storage have no host port; reach them inside their containers:
 
@@ -107,7 +109,7 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 ### Open homeBuddy from other devices
 
-1. **DNS.** Other devices must resolve the three host names to this computer. `up` prints the lines to add, for example `192.168.1.20 finanz.homebuddy.home.arpa calendar.homebuddy.home.arpa monitoring.homebuddy.home.arpa`. Add them to your router's DNS or run a local DNS server; not every router can add its own names. On a computer you can use the hosts file instead (`C:\Windows\System32\drivers\etc\hosts`, edited as administrator, or `/etc/hosts`). Give this computer a fixed address in the router so the entries stay right.
+1. **DNS.** Other devices must resolve the four host names to this computer. `up` prints the lines to add, for example `192.168.1.20 finanz.homebuddy.home.arpa calendar.homebuddy.home.arpa voice.homebuddy.home.arpa monitoring.homebuddy.home.arpa`. Add them to your router's DNS or run a local DNS server; not every router can add its own names. On a computer you can use the hosts file instead (`C:\Windows\System32\drivers\etc\hosts`, edited as administrator, or `/etc/hosts`). Give this computer a fixed address in the router so the entries stay right.
 2. **Windows firewall.** Set your home network to **Private** (Settings, Network & internet, the connection's properties), then run once in PowerShell as administrator:
 
    ```powershell
@@ -120,11 +122,22 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 **Never forward ports 80 or 443 on your router, and never open this computer to inbound connections over IPv6.** homeBuddy is built for the home network. Traefik refuses source addresses outside private ranges, but behind Rancher Desktop it does not see real source addresses: every connection arrives from an internal address of Rancher Desktop (`192.168.127.1` for connections to this computer's network address). There that check cannot stop anyone, so the router and the Windows firewall are the only protection. For the same reason the per-client rate limits, including the stricter one for sign-in, are shared by all devices on such a host.
 
+### Voice control
+
+The calendar pages have a voice button. The assistant speaks through OpenAI's Realtime API, so voice control needs an internet connection, an OpenAI account with billing, and an API key.
+
+1. **Project and key.** In the OpenAI dashboard, create a project for homeBuddy, set a monthly spend limit for it, and create an API key in it. The limit at OpenAI is the one that holds: voiceBuddy's own daily limit relies on what browsers report.
+2. **DNS.** Add `voice.<HOMEBUDDY_DOMAIN>` for every other device, as described above. An installation that already runs gets a new server certificate from `up`, signed by the same CA, so no device has to install anything again.
+3. **Sign in again.** Tokens issued before the authBuddy update do not name voiceBuddy. Sign out of each product and in again.
+4. **Settings.** Open `https://voice.<HOMEBUDDY_DOMAIN>/`, sign in with the family account, save the API key, and run the test. The page also holds the model, voice, language, timeouts, daily limit, prices, and the switch that hides the button everywhere.
+
+**Privacy.** While a conversation runs, the microphone audio goes from the browser directly to OpenAI, and so do the answers of the tools the assistant uses, such as appointment titles and family members' names. The button asks for agreement once per browser before the first conversation. homeBuddy stores no audio and no transcript, and logs neither; voiceBuddy keeps only usage and cost. The API key is stored encrypted and never returned to a browser. finanzBuddy has no voice control, and its pages may not use the microphone.
+
 ### Logs, metrics, and traces
 
 Sign in to Grafana as `admin` with `GRAFANA_ADMIN_PASSWORD` from the root `.env`. The homeBuddy overview opens first and each service has its own folder.
 
-Loki (`homebuddy-loki`) stores the logs and Alloy (`homebuddy-alloy`) collects stdout and stderr of every `homebuddy-`, `authbuddy-`, `finanzbuddy-`, and `calendarbuddy-` container. Alloy has no Docker socket; it reads the Docker API through a read-only proxy. Read the logs in Grafana: open **homeBuddy Logs** from the overview (log volume, error lines, and a log view filterable by service and component), or use **Explore** with the `Loki` datasource and a query such as `{service="calendarbuddy", component="calendar-api"}`. Logs are kept for 15 days in the `loki-data` volume; check its size with:
+Loki (`homebuddy-loki`) stores the logs and Alloy (`homebuddy-alloy`) collects stdout and stderr of every `homebuddy-`, `authbuddy-`, `finanzbuddy-`, `calendarbuddy-`, and `voicebuddy-` container. Alloy has no Docker socket; it reads the Docker API through a read-only proxy. Read the logs in Grafana: open **homeBuddy Logs** from the overview (log volume, error lines, and a log view filterable by service and component), or use **Explore** with the `Loki` datasource and a query such as `{service="calendarbuddy", component="calendar-api"}`. Logs are kept for 15 days in the `loki-data` volume; check its size with:
 
 ```bash
 docker system df -v | grep homebuddy_loki-data
@@ -142,7 +155,7 @@ docker system df -v | grep homebuddy_tempo-data
 
 - The messages above the last line come from Docker Compose or the failing step. `scripts/homebuddy.sh status` shows which container is unhealthy; `docker logs <container>` shows why.
 - `Network ... does not have the subnet ... and has ... containers attached` means a network from an earlier setup is still in use. Run `scripts/homebuddy.sh down`, then `up` again.
-- `Could not create the network ... with the subnet ...` means another Docker network uses the fixed range of an identity network (`172.16.101.0/24` or `172.16.102.0/24`). Find it with `docker network ls` and `docker network inspect`, remove it, and run `up` again.
+- `Could not create the network ... with the subnet ...` means another Docker network uses the fixed range of an identity network (`172.16.101.0/24`, `172.16.102.0/24`, or `172.16.103.0/24`). Find it with `docker network ls` and `docker network inspect`, remove it, and run `up` again.
 - `all predefined address pools have been fully subnetted` means Docker has no free address range for another network. Remove networks you no longer use (`docker network ls`, `docker network rm`), or enlarge `default-address-pools` in the engine configuration.
 
 ## Delivery and releases
@@ -151,7 +164,7 @@ Every repository, this one included, is checked by one GitHub Actions workflow (
 
 - **Conventional Commits titles.** Pull requests are squash-merged and the pull-request title becomes the commit on `main`, so the title must read `type(scope): summary` with one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, or `revert`; `!` marks a breaking change (`feat!: drop the legacy login endpoint`). A check blocks other titles.
 - **Release pull requests.** In each service repository, release-please keeps one open pull request that proposes the next version (`fix` and `perf` raise the patch version, `feat` the minor, `!` the major) and its `CHANGELOG.md` entries. Merging it creates the tag `vX.Y.Z` and a GitHub Release, and publishes every deployable image of that repository to `ghcr.io/rtcryo/<service>-<component>` with the tags `X.Y.Z` and `X.Y`. The release notes list each image with its digest. The root repository has no releases.
-- **Deploying a version.** The Compose files use the released images, pinned by a version variable per service: `AUTHBUDDY_VERSION`, `FINANZBUDDY_VERSION`, `CALENDARBUDDY_VERSION`. Set it in the service's `.env` (`.env.example` names the latest release) and run `scripts/homebuddy.sh up`, which pulls the images and recreates only the changed containers. No registry login is needed because the packages are public. `init` never changes an existing value, so a new release does not move your versions by itself.
+- **Deploying a version.** The Compose files use the released images, pinned by a version variable per service: `AUTHBUDDY_VERSION`, `FINANZBUDDY_VERSION`, `CALENDARBUDDY_VERSION`, `VOICEBUDDY_VERSION`. Set it in the service's `.env` (`.env.example` names the latest release) and run `scripts/homebuddy.sh up`, which pulls the images and recreates only the changed containers. No registry login is needed because the packages are public. `init` never changes an existing value, so a new release does not move your versions by itself.
 - **Rolling back.** Set the variable to the previous released version and run `up` again. If a release added a database migration, roll the migration back first (see the service README). This works between releases made for the central stack. A release made before the move to the central stack cannot run in it: its UI listens on port 80, and the central stack expects 8080. To go back across that boundary, run `scripts/homebuddy.sh down`, check out the previous commits of the four repositories, and start the earlier stacks; their volumes are unchanged, and data entered in the central stack stays in its own volumes.
 - **Local development.** `scripts/homebuddy.sh up --build` builds every component from the working trees and tags the images `<service>-<component>:dev`; the version variables are still required but never pull an image for those components.
 - **Verifying an image.** `gh attestation verify oci://ghcr.io/rtcryo/<service>-<component>:X.Y.Z --owner RtCryo` proves which workflow and commit built it.

@@ -34,7 +34,8 @@ program='
 # Networks that the bootstrap creates as internal networks (scripts/homebuddy.sh).
 def bootstrap_networks:
   ["homebuddy-edge", "finanzbuddy-identity", "calendarbuddy-identity",
-   "authbuddy-metrics", "finanzbuddy-metrics", "calendarbuddy-metrics"];
+   "authbuddy-metrics", "finanzbuddy-metrics", "calendarbuddy-metrics",
+   "voicebuddy-identity", "voicebuddy-metrics", "voicebuddy-embed", "calendarbuddy-voice"];
 
 # The only container that may mount each private key.
 def key_owners:
@@ -104,6 +105,10 @@ def network_violations($config):
     | if $key == "homebuddy-ingress" then
         select(members($config; $key) != ["homebuddy-traefik"])
         | {subject: $key, rule: "ingress-members", detail: "only Traefik may join the ingress network"}
+      # voiceBuddy's way to the speech provider: not internal, and only the relay may join it.
+      elif $key == "voicebuddy-egress" then
+        select(members($config; $key) != ["voicebuddy-egress"])
+        | {subject: $key, rule: "egress-members", detail: "only the relay may join the egress network"}
       elif $network.external == true then
         select(bootstrap_networks | index($network.name) == null)
         | {subject: $key, rule: "network-internal", detail: "external network that the bootstrap does not create as internal"}

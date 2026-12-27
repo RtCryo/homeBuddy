@@ -26,6 +26,20 @@ http:
           Server: ""
           X-Powered-By: ""
 
+    # secure-headers for the hosts whose pages offer voice control: they may use the microphone
+    # themselves (root capability homebuddy-voice). Keep the two in step.
+    secure-headers-microphone:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: strict-origin-when-cross-origin
+        permissionsPolicy: camera=(), microphone=(self), geolocation=(), payment=()
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""
+
     # Per client address: 100 requests per second on average, bursts of 200.
     rate-limit:
       rateLimit:
@@ -65,6 +79,15 @@ http:
         middlewares:
           - lan-only
           - secure-headers
+          - rate-limit
+          - in-flight
+          - body-1m
+
+    calendar-edge:
+      chain:
+        middlewares:
+          - lan-only
+          - secure-headers-microphone
           - rate-limit
           - in-flight
           - body-1m

@@ -17,7 +17,7 @@ discovery.relabel "homebuddy" {
 	// Docker reports container names with a leading slash.
 	rule {
 		source_labels = ["__meta_docker_container_name"]
-		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy)-.*"
+		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy|voicebuddy)-.*"
 		action        = "keep"
 	}
 
@@ -25,7 +25,7 @@ discovery.relabel "homebuddy" {
 	// label even if a stack runs under another Compose project name.
 	rule {
 		source_labels = ["__meta_docker_container_name"]
-		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy)-.*"
+		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy|voicebuddy)-.*"
 		target_label  = "service"
 		replacement   = "$1"
 	}
@@ -34,7 +34,7 @@ discovery.relabel "homebuddy" {
 	// `calendar-api`). Compose service keys equal container names, so they are not used.
 	rule {
 		source_labels = ["__meta_docker_container_name"]
-		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy)-(.*)"
+		regex         = "/(homebuddy|authbuddy|finanzbuddy|calendarbuddy|voicebuddy)-(.*)"
 		target_label  = "component"
 		replacement   = "$2"
 	}
