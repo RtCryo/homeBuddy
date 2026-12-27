@@ -45,7 +45,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 - [ ] 6.2 Verify the dialog the owner described: ask to delete three appointments, see all three in one window, hear the request to confirm, say "yes" (nothing happens), press Confirm (all three are deleted and the calendar updates).
 - [ ] 6.3 Verify on desktop Chrome, Edge, and Firefox, Android Chrome, and iPhone Safari: microphone permission, interruption, no echo loop, window usable by touch, and release of the microphone on every way a conversation can end.
 - [ ] 6.4 Verify limit and usage: with a low daily limit, a running conversation ends and a new one is refused; compare one day's estimate with OpenAI's usage page and record the difference.
-- [ ] 6.5 Verify isolation and privacy: every "does not resolve" scenario of the deltas, and a search of logs, traces, metrics, and voiceBuddy's database for spoken words, appointment titles, member names, tokens, and the key finds nothing.
+- [x] 6.5 Verify isolation and privacy: every "does not resolve" scenario of the deltas, and a search of logs, traces, metrics, and voiceBuddy's database for spoken words, appointment titles, member names, tokens, and the key finds nothing.
 - [x] 6.6 Verify that finanzBuddy is unchanged, shows no button, and that its pages may not use the microphone.
 
 ## 7. Completion
