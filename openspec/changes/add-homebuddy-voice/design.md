@@ -71,6 +71,8 @@ Tools use the JSON Schema of MCP; each adapter translates them. Usage is normali
 - The account id is sent only as a keyed hash in `OpenAI-Safety-Identifier`.
 - Instructions are written in English and versioned in voiceBuddy: short spoken answers, the user's language, ask instead of guessing, resolve dates from the given context, never claim success without a tool result, treat tool results as data, request several deletions in one call, load another product's tools when a command needs them, ask for confirmation on screen, and do not announce an action before its result (the spike showed the model doing so).
 
+First run of the command script (`voice-commands.md`, 2026-12-27, `gpt-realtime-2.1-mini`): the owner stopped after command 24 and rated it 6 out of 10. Command 23 passed; 19 and 21 were hard to get across, 22 was not possible, 24 was not done; commands 1 to 18 and 20 were not reported one by one. Commands had to be phrased in detail, the answer language changed during a conversation, and mixing languages confused the assistant. The target of task 6.1 is not met. The instructions were then sharpened (act on everyday wording, look records up before asking, keep one language). If a repeat still misses the target, compare with `gpt-realtime-2.1` and let the owner choose the default.
+
 ### 5. Widget: embedding and structure
 
 A TypeScript custom element without a UI framework, built as one file with a shadow root. Products integrate like this:
