@@ -183,6 +183,8 @@ The widget sends usage after every response, and voiceBuddy prices it. The answe
 
 Alternative: a server-side control connection to the OpenAI session, which would report usage independently of the browser. It is more exact, but needs a WebSocket per conversation through the relay. For one household, the widget's reports plus a limit in the OpenAI project are enough.
 
+Measured on 2026-12-27 with `gpt-realtime-2.1-mini`: with the daily limit at $0.19, the running conversation ended with the reason `limit` and a new one was refused. voiceBuddy estimated $0.194 for the day; OpenAI's usage page showed slightly more (the owner did not record the figure). The owner accepts the difference, because the project had also received requests before the test.
+
 ### 12. Observability
 
 Metrics: sessions by product, provider, and end reason; tokens; cost; tool calls by product and outcome; confirmations by decision; provider errors; connection time. Tool names come only from the products' tool lists, so labels stay bounded. A tool call is one trace from voiceBuddy through the product's MCP endpoint; spans carry the tool name but no arguments or results. Logs contain operation and outcome only. A `voiceBuddy` dashboard shows conversations, cost, and errors.
