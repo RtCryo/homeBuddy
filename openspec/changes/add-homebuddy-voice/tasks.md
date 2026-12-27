@@ -15,7 +15,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 ## 3. voiceBuddy: `add-voice-buddy`
 
 - [x] 3.1 Verify the end-to-end spike before further work: with the owner's key and consent, a throwaway page opens a `gpt-realtime-2.1-mini` conversation through the SDP relay; its tool calls run through a throwaway Node MCP client against a stateless Spring Boot MCP endpoint with a bearer token; tools are added to the running session; a late confirmation result is reported; the user interrupts; and usage including cached tokens is read. Verify that the observed requests, events, latency, and cost are recorded in the voiceBuddy change's design, and update decisions 1, 2, 4, and 6 here if they differ.
-- [ ] 3.2 Verify that the repository has the CI baseline, release configuration, and Compose file of `homebuddy-delivery` and `homebuddy-container-hardening`, and that its `ci` check passes.
+- [x] 3.2 Verify that the repository has the CI baseline, release configuration, and Compose file of `homebuddy-delivery` and `homebuddy-container-hardening`, and that its `ci` check passes.
 - [x] 3.3 Verify the settings and session API: tests cover token checks, field validation, encrypted write-only keys, limit, prices, duplicate usage reports, and retention, and no response or log contains the key or a user token.
 - [x] 3.4 Verify the provider contract: the same contract tests pass for the OpenAI adapter and the simulated token-type provider.
 - [x] 3.5 Verify the MCP client with two simulated products: discovery, loading and unloading of another product's tools, a tool without confirmation declaration not being offered, preview, single-use confirmation bound to account and conversation, expiry, repeated call ids, 401, timeout, and an unavailable product.
@@ -29,7 +29,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 - [x] 4.1 Add voiceBuddy to `repos.txt`, `.gitignore`, `README.md`, `AGENTS.md`, and `CLAUDE.md`, and update `docs/ARCHITECTURE.md` (services, topology, networks, edge, images, identity, naming, and a "Voice control" section). Verify that `scripts/repos.sh status` and `scripts/repos.ps1 status` list it identically and the document matches `docker compose config`.
 - [ ] 4.2 Include voiceBuddy in `docker-compose.yml` and `docker-compose.build.yml`, attach Prometheus and Alloy to `voicebuddy-metrics`, and add the networks (`voicebuddy-identity`, `voicebuddy-embed`, `voicebuddy-metrics`, `calendarbuddy-voice`) and the two certificate names to `homebuddy.sh` and `homebuddy.ps1` in one commit. Verify that the parity test passes in bash, PowerShell 5.1, and PowerShell 7, that a six-name certificate is renewed with the same CA, that a second `up` changes nothing, and that `auth` and `calendarbuddy-calendar-api` resolve from `voicebuddy-app` with the authBuddy and calendarBuddy branches checked out.
 - [x] 4.3 Add the `voice.` routes with the stricter limit on `/api/auth/`, and allow the microphone for the calendar hosts only. Verify the headers of all four hosts with `curl` and that `/metrics` on the voice host reaches no metrics and `/mcp` on every host reaches no MCP endpoint.
-- [ ] 4.4 Update the hardening check so that `voicebuddy-egress` may be non-internal with exactly one member. Verify that it passes, and that it fails when `voicebuddy-app` joins that network in a scratch copy.
+- [x] 4.4 Update the hardening check so that `voicebuddy-egress` may be non-internal with exactly one member. Verify that it passes, and that it fails when `voicebuddy-app` joins that network in a scratch copy.
 - [x] 4.5 Add voiceBuddy to log collection, scraping, the overview, and a dashboard folder. Verify that its target is up and that logs, a trace, and dashboard values appear after a test conversation.
 - [ ] 4.6 Document setup in `README.md`: OpenAI key and project limit, DNS entry, signing in again, and privacy. Verify by following it on this machine.
 
@@ -37,7 +37,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 - [x] 5.1 Verify the MCP endpoint: tests cover each tool and preview of design.md decision 7, strict schemas and declarations, 401 without a valid token, isolation between two accounts, time zone and daylight-saving changes, one occurrence and whole series, default duration and participants, version conflicts, and errors equal to those of the REST API.
 - [x] 5.2 Verify that the shared series examples pass in both the Java and the TypeScript test suite, and that the existing REST tests pass unchanged.
-- [ ] 5.3 Verify the embedding: the button appears on every signed-in page and not on the sign-in pages, the calendar and family pages refresh after a voice change, an open edit dialog keeps its input, and calendarBuddy works with voiceBuddy stopped.
+- [x] 5.3 Verify the embedding: the button appears on every signed-in page and not on the sign-in pages, the calendar and family pages refresh after a voice change, an open edit dialog keeps its input, and calendarBuddy works with voiceBuddy stopped.
 
 ## 6. Verification of the whole system
 
@@ -46,7 +46,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 - [ ] 6.3 Verify on desktop Chrome, Edge, and Firefox, Android Chrome, and iPhone Safari: microphone permission, interruption, no echo loop, window usable by touch, and release of the microphone on every way a conversation can end.
 - [ ] 6.4 Verify limit and usage: with a low daily limit, a running conversation ends and a new one is refused; compare one day's estimate with OpenAI's usage page and record the difference.
 - [ ] 6.5 Verify isolation and privacy: every "does not resolve" scenario of the deltas, and a search of logs, traces, metrics, and voiceBuddy's database for spoken words, appointment titles, member names, tokens, and the key finds nothing.
-- [ ] 6.6 Verify that finanzBuddy is unchanged, shows no button, and that its pages may not use the microphone.
+- [x] 6.6 Verify that finanzBuddy is unchanged, shows no button, and that its pages may not use the microphone.
 
 ## 7. Completion
 
