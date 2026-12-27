@@ -16,11 +16,11 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 - [x] 3.1 Verify the end-to-end spike before further work: with the owner's key and consent, a throwaway page opens a `gpt-realtime-2.1-mini` conversation through the SDP relay; its tool calls run through a throwaway Node MCP client against a stateless Spring Boot MCP endpoint with a bearer token; tools are added to the running session; a late confirmation result is reported; the user interrupts; and usage including cached tokens is read. Verify that the observed requests, events, latency, and cost are recorded in the voiceBuddy change's design, and update decisions 1, 2, 4, and 6 here if they differ.
 - [ ] 3.2 Verify that the repository has the CI baseline, release configuration, and Compose file of `homebuddy-delivery` and `homebuddy-container-hardening`, and that its `ci` check passes.
-- [ ] 3.3 Verify the settings and session API: tests cover token checks, field validation, encrypted write-only keys, limit, prices, duplicate usage reports, and retention, and no response or log contains the key or a user token.
-- [ ] 3.4 Verify the provider contract: the same contract tests pass for the OpenAI adapter and the simulated token-type provider.
-- [ ] 3.5 Verify the MCP client with two simulated products: discovery, loading and unloading of another product's tools, a tool without confirmation declaration not being offered, preview, single-use confirmation bound to account and conversation, expiry, repeated call ids, 401, timeout, and an unavailable product.
-- [ ] 3.6 Verify the widget: tests cover every scenario of `homebuddy-voice` for conversation and confirmation with the simulated provider, including spoken yes, cancel, timeout, several actions in one window, partial failure, and page actions. An accessibility check reports no violation.
-- [ ] 3.7 Verify the settings web service in the browser: enter, test, replace, and remove a key; change every setting; switch a product off and see its reachability; read the usage page; and check its palette and layout at 360 px and 1440 px against `homebuddy-ui-family`.
+- [x] 3.3 Verify the settings and session API: tests cover token checks, field validation, encrypted write-only keys, limit, prices, duplicate usage reports, and retention, and no response or log contains the key or a user token.
+- [x] 3.4 Verify the provider contract: the same contract tests pass for the OpenAI adapter and the simulated token-type provider.
+- [x] 3.5 Verify the MCP client with two simulated products: discovery, loading and unloading of another product's tools, a tool without confirmation declaration not being offered, preview, single-use confirmation bound to account and conversation, expiry, repeated call ids, 401, timeout, and an unavailable product.
+- [x] 3.6 Verify the widget: tests cover every scenario of `homebuddy-voice` for conversation and confirmation with the simulated provider, including spoken yes, cancel, timeout, several actions in one window, partial failure, and page actions. An accessibility check reports no violation.
+- [x] 3.7 Verify the settings web service in the browser: enter, test, replace, and remove a key; change every setting; switch a product off and see its reachability; read the usage page; and check its palette and layout at 360 px and 1440 px against `homebuddy-ui-family`.
 - [x] 3.8 Verify the egress relay: `voicebuddy-app` reaches `api.openai.com` with a valid certificate, and no other destination directly or through the relay.
 - [ ] 3.9 Verify that the documentation covers architecture, the guide for connecting further products (MCP tools, previews, embedding), and the guide for adding a provider, and that the first release publishes its image.
 
@@ -35,7 +35,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 ## 5. calendarBuddy: `add-calendar-voice-control`
 
-- [ ] 5.1 Verify the MCP endpoint: tests cover each tool and preview of design.md decision 7, strict schemas and declarations, 401 without a valid token, isolation between two accounts, time zone and daylight-saving changes, one occurrence and whole series, default duration and participants, version conflicts, and errors equal to those of the REST API.
+- [x] 5.1 Verify the MCP endpoint: tests cover each tool and preview of design.md decision 7, strict schemas and declarations, 401 without a valid token, isolation between two accounts, time zone and daylight-saving changes, one occurrence and whole series, default duration and participants, version conflicts, and errors equal to those of the REST API.
 - [x] 5.2 Verify that the shared series examples pass in both the Java and the TypeScript test suite, and that the existing REST tests pass unchanged.
 - [ ] 5.3 Verify the embedding: the button appears on every signed-in page and not on the sign-in pages, the calendar and family pages refresh after a voice change, an open edit dialog keeps its input, and calendarBuddy works with voiceBuddy stopped.
 
