@@ -126,7 +126,7 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 The calendar pages have a voice button. The assistant speaks through OpenAI's Realtime API, so voice control needs an internet connection, an OpenAI account with billing, and an API key.
 
-1. **Project and key.** In the OpenAI dashboard, create a project for homeBuddy, set a monthly spend limit for it, and create an API key in it. The limit at OpenAI is the one that holds: voiceBuddy's own daily limit relies on what browsers report.
+1. **Project and key.** In the OpenAI dashboard, create a project for homeBuddy, set a monthly spend limit for it, and create an API key in it. A restricted key also needs read access to models (`api.model.read`), which the key test uses, and access to the Realtime API. The limit at OpenAI is the one that holds: voiceBuddy's own daily limit relies on what browsers report.
 2. **DNS.** Add `voice.<HOMEBUDDY_DOMAIN>` for every other device, as described above. An installation that already runs gets a new server certificate from `up`, signed by the same CA, so no device has to install anything again.
 3. **Sign in again.** Tokens issued before the authBuddy update do not name voiceBuddy. Sign out of each product and in again.
 4. **Settings.** Open `https://voice.<HOMEBUDDY_DOMAIN>/`, sign in with the family account, save the API key, and run the test. The page also holds the model, voice, language, timeouts, daily limit, prices, and the switch that hides the button everywhere.
