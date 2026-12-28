@@ -2,7 +2,7 @@
 
 ## Context
 
-This change only adapts the shared contract. How voiceBuddy implements it, and the alternatives, are in the design of [`add-claude-provider`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-claude-provider/design.md).
+This change only adapts the shared contract. How voiceBuddy implements it, and the alternatives, are in the design of [`add-claude-provider`](../../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-claude-provider/design.md).
 
 ## Goals / Non-Goals
 
@@ -30,4 +30,5 @@ In the owner's local stack.
 - **Release:** the `ci` check of the voiceBuddy pull request and of the release pull request passed, and the image `voicebuddy-app:1.1.0` is published.
 - **Egress:** from `voicebuddy-app`, direct connections to a public address and to both provider hosts failed. Through the relay, `api.openai.com` on port 8443 and `api.anthropic.com` on port 8444 answered with a verified certificate. `example.com`, another site of the same delivery network, and a provider host on the other provider's port were refused.
 - **Privacy:** logs of all five services and the traces and metrics of voiceBuddy from the last 24 hours, which include conversations with Claude, and voiceBuddy's database were searched for the appointment titles, notes, places, and member names of the calendar, for Cyrillic text (the conversations were in Russian), and for keys and tokens. Nothing was found. finanzBuddy's logs were searched in their newest 5000 lines only.
-- **Not yet verified:** `scripts/ci/check-hardening.sh` needs `jq`, which the owner's computer does not have; it runs in the `ci` check of the root pull request (task 3.2). A spoken conversation with each provider on the released version, switched without a restart, needs the owner (task 3.1).
+- **Both providers:** on the released version, without a restart, the owner spoke from calendarBuddy, unchanged, with Claude and, after switching the provider in the settings, with OpenAI, and reports having checked both. The records show a conversation with two answers from `claude-haiku-5-5` and one with five answers from `gpt-realtime-2.1-mini`. Two earlier conversations with Claude ended without an answer (page hidden, silence); the records do not say why.
+- **Hardening:** `scripts/ci/check-hardening.sh` needs `jq`, which the owner's computer does not have; it runs in the `ci` check of the root pull request.

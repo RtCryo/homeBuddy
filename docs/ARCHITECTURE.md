@@ -150,7 +150,7 @@ The root compose also runs the only trace store (`homebuddy-tempo`) of a host; A
 
 ## Voice control
 
-Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale. The second provider, Claude, is added by the change `add-claude-voice-provider`.
+Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale. The second provider, Claude, is added by the change [`add-claude-voice-provider`](../openspec/changes/archive/2026-12-28-add-claude-voice-provider/proposal.md).
 
 - **Conversation.** A signed-in product page loads voiceBuddy's widget through its own `/voice/` proxy. `voicebuddy-app` checks the token and the limit and opens a session with the selected provider. The API key or subscription token never reaches a browser.
   - **OpenAI** hears and speaks itself; audio flows between the browser and OpenAI.
