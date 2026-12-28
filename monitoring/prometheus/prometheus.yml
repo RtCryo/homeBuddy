@@ -52,3 +52,10 @@ scrape_configs:
       - targets: ["calendarbuddy-calendar-api:8080"]
         labels:
           service: calendarbuddy
+
+  - job_name: voicebuddy-app
+    # A second port that neither Traefik nor a product proxy uses.
+    static_configs:
+      - targets: ["voicebuddy-app:8081"]
+        labels:
+          service: voicebuddy

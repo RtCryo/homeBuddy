@@ -1,6 +1,6 @@
 # Routers and services of the central Traefik (design decision 3; capability homebuddy-edge).
-# The host names come from HOMEBUDDY_DOMAIN (Go template). Traefik routes only to the product UIs
-# and Grafana. No API, database, broker, Prometheus, Loki, Tempo, Alloy, or authBuddy is routed.
+# The host names come from HOMEBUDDY_DOMAIN (Go template). Traefik routes only to the product UIs,
+# the voice settings service, and Grafana. No API, database, broker, Prometheus, Loki, Tempo, Alloy, or authBuddy is routed.
 http:
   routers:
     # Plain HTTP for every host: lan-only, then a redirect to HTTPS on port 443.
@@ -50,8 +50,28 @@ http:
       rule: 'Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`)'
       priority: 100
       middlewares:
-        - edge-default
+        - calendar-edge
       service: calendarbuddy-ui
+      tls: {}
+
+    voicebuddy-auth:
+      entryPoints:
+        - websecure
+      rule: 'PathPrefix(`/api/auth/`) && (Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`))'
+      priority: 200
+      middlewares:
+        - auth-edge
+      service: voicebuddy-app
+      tls: {}
+
+    voicebuddy:
+      entryPoints:
+        - websecure
+      rule: 'Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`)'
+      priority: 100
+      middlewares:
+        - edge-default
+      service: voicebuddy-app
       tls: {}
 
     grafana:
@@ -74,6 +94,11 @@ http:
       loadBalancer:
         servers:
           - url: http://calendarbuddy-ui:8080
+
+    voicebuddy-app:
+      loadBalancer:
+        servers:
+          - url: http://voicebuddy-app:8080
 
     homebuddy-grafana:
       loadBalancer:

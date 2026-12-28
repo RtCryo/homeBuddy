@@ -11,8 +11,9 @@ Status: the platform rollout is complete and verified end to end. authBuddy issu
 | authBuddy | `authBuddy/` | Accounts, credentials, signing keys, token issuance, JWKS | — |
 | finanzBuddy | `finanzBuddy/` | Documents, transactions, categories, tags, rules; local user projection | authBuddy tokens and JWKS |
 | calendarBuddy | `calendarBuddy/` | Family members, appointments, recurrence; local account projection | authBuddy tokens and JWKS |
+| voiceBuddy | `voiceBuddy/` | Voice widget, voice settings, provider keys, usage | authBuddy tokens and JWKS; the products' MCP tools; OpenAI Realtime |
 
-Each service owns its own PostgreSQL database. Services do not read each other's databases; the only runtime dependency between them is token verification against authBuddy.
+Each service owns its own database (PostgreSQL; voiceBuddy a SQLite volume). Services do not read each other's databases. Every service verifies tokens against authBuddy, and voiceBuddy calls the products' tools with the user's token; no product depends on voiceBuddy.
 
 ## Topology
 
@@ -23,17 +24,24 @@ home network ──80/443──► homebuddy-traefik            the only contain
                            ├─ finanz.<domain>     ──► finanzbuddy-ui   ─┬─ /api/auth/ ──► auth (authBuddy)
                            │                                            └─ /api/      ──► finanzbuddy-api-gateway
                            ├─ calendar.<domain>   ──► calendarbuddy-ui ─┬─ /api/auth/ ──► auth (authBuddy)
-                           │                                            └─ /api/      ──► calendarbuddy-calendar-api
+                           │                                            ├─ /api/      ──► calendarbuddy-calendar-api
+                           │                                            └─ /voice/    ──► voicebuddy-app
+                           ├─ voice.<domain>      ──► voicebuddy-app   ──── /api/auth/ ──► auth (authBuddy)
                            └─ monitoring.<domain> ──► homebuddy-grafana
                                                        (each host also under .localhost)
 
 finanzbuddy-api-gateway ────JWKS (cached)──► auth:8080/.well-known/jwks.json   over finanzbuddy-identity
 calendarbuddy-calendar-api ─JWKS (cached)──► auth:8080/.well-known/jwks.json   over calendarbuddy-identity
+voicebuddy-app ──────────────JWKS (cached)──► auth:8080/.well-known/jwks.json   over voicebuddy-identity
+voicebuddy-app ──MCP──► calendarbuddy-calendar-api:8080/mcp                     over calendarbuddy-voice
+voicebuddy-app ──► voicebuddy-egress:8443 ──► api.openai.com:443                over voicebuddy-backend
+browser ◄──WebRTC audio and events──► OpenAI (not through homeBuddy)
 
 homebuddy-grafana ──► homebuddy-prometheus ─┬─ authbuddy-auth-service                  over authbuddy-metrics
                                             ├─ finanzbuddy-api-gateway, -parser-service,
                                             │  -kafka-exporter                         over finanzbuddy-metrics
                                             ├─ calendarbuddy-calendar-api              over calendarbuddy-metrics
+                                            ├─ voicebuddy-app:8081                     over voicebuddy-metrics
                                             └─ homebuddy-traefik:8082                  over homebuddy-traefik-metrics
 
 homebuddy-grafana ──► homebuddy-loki ◄── homebuddy-alloy ◄── homebuddy-docker-socket-proxy ◄── Docker API
@@ -47,9 +55,15 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 | Network | Internal | Created by | Members |
 |---|---|---|---|
 | `homebuddy-ingress` | no | Compose (root) | `homebuddy-traefik` |
-| `homebuddy-edge` | yes | bootstrap | `homebuddy-traefik`, `finanzbuddy-ui`, `calendarbuddy-ui`, `homebuddy-grafana` |
+| `homebuddy-edge` | yes | bootstrap | `homebuddy-traefik`, `finanzbuddy-ui`, `calendarbuddy-ui`, `voicebuddy-app`, `homebuddy-grafana` |
 | `finanzbuddy-identity` | yes | bootstrap | `finanzbuddy-api-gateway`, `finanzbuddy-ui`, `authbuddy-auth-service` (alias `auth`) |
 | `calendarbuddy-identity` | yes | bootstrap | `calendarbuddy-calendar-api`, `calendarbuddy-ui`, `authbuddy-auth-service` (alias `auth`) |
+| `voicebuddy-identity` | yes | bootstrap | `voicebuddy-app`, `authbuddy-auth-service` (alias `auth`) |
+| `voicebuddy-embed` | yes | bootstrap | `voicebuddy-app`, `calendarbuddy-ui` |
+| `calendarbuddy-voice` | yes | bootstrap | `voicebuddy-app`, `calendarbuddy-calendar-api` |
+| `voicebuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `voicebuddy-app` |
+| `voicebuddy-backend` | yes | Compose (voiceBuddy) | `voicebuddy-app`, `voicebuddy-egress` |
+| `voicebuddy-egress` | **no** | Compose (voiceBuddy) | `voicebuddy-egress` |
 | `authbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `authbuddy-auth-service` |
 | `finanzbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `finanzbuddy-kafka-exporter` |
 | `calendarbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `calendarbuddy-calendar-api` |
@@ -60,9 +74,9 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 | `homebuddy-docker-api` | yes | Compose (root) | `homebuddy-docker-socket-proxy`, `homebuddy-alloy` |
 | `homebuddy-traefik-metrics` | yes | Compose (root) | `homebuddy-traefik`, `homebuddy-prometheus` |
 
-Networks that Compose creates carry the project prefix on the engine (for example `homebuddy_finanzbuddy-backend`). Only `homebuddy-ingress` has outbound access, and only Traefik joins it. A UI never joins a backend network, so it cannot reach a database. A product API is reachable only from its own UI, over its identity network, and from the central Prometheus and Alloy, over its metrics network. `homebuddy-volume-init` has no network.
+Networks that Compose creates carry the project prefix on the engine (for example `homebuddy_finanzbuddy-backend`). Only two networks have outbound access, each with one member: `homebuddy-ingress` (Traefik) and `voicebuddy-egress` (the relay). A UI never joins a backend network, so it cannot reach a database. A product API is reachable only from its own UI, over its identity network, from the central Prometheus and Alloy, over its metrics network, and, if it offers voice control, from voiceBuddy over `<service>-voice`. `homebuddy-volume-init` has no network.
 
-The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/24` and `calendarbuddy-identity` `172.16.102.0/24`, because authBuddy trusts forwarded client addresses only from `172.16.0.0/12`. The engine chooses the other subnets.
+The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/24`, `calendarbuddy-identity` `172.16.102.0/24`, and `voicebuddy-identity` `172.16.103.0/24`, because authBuddy trusts forwarded client addresses only from `172.16.0.0/12`. The engine chooses the other subnets.
 
 ## Bootstrap
 
@@ -75,14 +89,14 @@ The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/2
 `homebuddy-traefik` is the only entry point. It runs as UID 65532 without capabilities, takes its routes from [`traefik/`](../traefik/) through the file provider, and has no Docker socket, dashboard, or API.
 
 - **Entry points.** `web` (`:8080`, host port 80) only redirects to HTTPS; `websecure` (`:8443`, host port 443); `internal` (`:8082`, ping and metrics), which is not published and is reachable only over `homebuddy-traefik-metrics`. That network works both ways: Traefik can query Prometheus there, which is why the Prometheus administration and lifecycle APIs stay disabled. Host ports bind to `HOMEBUDDY_BIND_ADDRESS` (default `0.0.0.0`).
-- **Routes.** `finanz.`, `calendar.`, and `monitoring.` under `HOMEBUDDY_DOMAIN` (default `homebuddy.home.arpa`) and under `localhost`, to the two UIs and Grafana. Nothing else is routed.
-- **Protection.** Allow-list of private source ranges, security headers, per-client request and concurrency limits, a stricter limit on `/api/auth/`, body limits (16 MiB for finanzBuddy, 1 MiB elsewhere), timeouts, and a JSON access log without headers.
-- **TLS.** TLS 1.2 and 1.3 with forward-secret AEAD suites and strict SNI. The bootstrap creates a CA (EC P-256, 10 years, `pathlen:0`, name constraints for `HOMEBUDDY_DOMAIN` and `localhost`) and a server certificate (397 days, the six host names). The certificate is renewed within 30 days of expiry or when the names change; the CA is replaced only when the domain leaves its constraints. Both live in `secrets/tls/` (ignored by Git). The server certificate and key are Compose file secrets of Traefik only; `ca.key` is never mounted.
+- **Routes.** `finanz.`, `calendar.`, `voice.`, and `monitoring.` under `HOMEBUDDY_DOMAIN` (default `homebuddy.home.arpa`) and under `localhost`, to the two UIs, voiceBuddy, and Grafana. Nothing else is routed.
+- **Protection.** Allow-list of private source ranges, security headers (the microphone is allowed on the calendar hosts only), per-client request and concurrency limits, a stricter limit on `/api/auth/`, body limits (16 MiB for finanzBuddy, 1 MiB elsewhere), timeouts, and a JSON access log without headers.
+- **TLS.** TLS 1.2 and 1.3 with forward-secret AEAD suites and strict SNI. The bootstrap creates a CA (EC P-256, 10 years, `pathlen:0`, name constraints for `HOMEBUDDY_DOMAIN` and `localhost`) and a server certificate (397 days, the eight host names). The certificate is renewed within 30 days of expiry or when the names change; the CA is replaced only when the domain leaves its constraints. Both live in `secrets/tls/` (ignored by Git). The server certificate and key are Compose file secrets of Traefik only; `ca.key` is never mounted.
 - **Client addresses.** UIs take the client address from `X-Forwarded-For` of the edge. authBuddy trusts that header only from loopback and `172.16.0.0/12`, which is why the identity networks have fixed subnets in that range. Behind Rancher Desktop, every connection arrives from an internal address of Rancher Desktop (`192.168.127.1` for connections to the host's network address): the allow-list cannot tell clients apart there, and all per-client limits are shared. homeBuddy must never be exposed to the internet.
 
 ## Container hardening
 
-Every container runs with `no-new-privileges`, all capabilities dropped, a non-root user, a read-only root file system (writable paths are named volumes or `tmpfs` mounts), memory and PID limits, a pinned image version, `json-file` log rotation (`10m`, 3 files), a healthcheck, and `restart: unless-stopped`. No container is privileged or uses a host namespace or device. Host paths are bind-mounted read-only and only from the workspace, except the Docker socket of the socket proxy. Secrets arrive through Git-ignored `.env` files and mounted secret files. [`scripts/ci/check-hardening.sh`](../scripts/ci/check-hardening.sh) checks these rules in CI for the default and build modes.
+Every container runs with `no-new-privileges`, all capabilities dropped, a non-root user, a read-only root file system (writable paths are named volumes or `tmpfs` mounts), memory and PID limits, a pinned image version, `json-file` log rotation (`10m`, 3 files), a healthcheck, and `restart: unless-stopped`. No container is privileged or uses a host namespace or device. The only networks with outbound access are the two named under [Networks](#networks). Host paths are bind-mounted read-only and only from the workspace, except the Docker socket of the socket proxy. Secrets arrive through Git-ignored `.env` files and mounted secret files. [`scripts/ci/check-hardening.sh`](../scripts/ci/check-hardening.sh) checks these rules in CI for the default and build modes.
 
 Exceptions, also recorded in [`security/hardening-exceptions.json`](../security/hardening-exceptions.json):
 
@@ -100,8 +114,8 @@ The root compose runs the only Prometheus (`homebuddy-prometheus`) and the only 
 
 - **Metrics networks.** Each service has an internal network `<service>-metrics`, created by the bootstrap, shared only by the central Prometheus, the central telemetry collector (`homebuddy-alloy`, see [Tracing](#tracing)), and that service's application components and scrape targets. This keeps product APIs unreachable from other stacks. Prometheus and Alloy join no identity or backend network and not `homebuddy-edge`.
 
-- **Scrape convention.** Jobs are named `<service>-<component>`, target a container name, and carry a lowercase `service` label: `authbuddy-auth-service`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `finanzbuddy-kafka-exporter`, `calendarbuddy-calendar-api`, `homebuddy-traefik` (on its internal entry point), and `homebuddy-prometheus`. Spring services expose `/actuator/prometheus` on port 8080; it is not reachable through any UI proxy or Traefik route.
-- **Grafana portal.** One folder per service (`homeBuddy`, `authBuddy`, `finanzBuddy`, `calendarBuddy`); the home dashboard is the homeBuddy overview with the state of every target. Dashboards and the datasource are provisioned and read-only. Sign-in uses the built-in admin account with `GRAFANA_ADMIN_PASSWORD`; there is no anonymous access or sign-up.
+- **Scrape convention.** `voicebuddy-app` serves `/metrics` on its own port 8081, which neither Traefik nor a product proxy uses. Jobs are named `<service>-<component>`, target a container name, and carry a lowercase `service` label: `authbuddy-auth-service`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `finanzbuddy-kafka-exporter`, `calendarbuddy-calendar-api`, `voicebuddy-app`, `homebuddy-traefik` (on its internal entry point), and `homebuddy-prometheus`. Spring services expose `/actuator/prometheus` on port 8080; it is not reachable through any UI proxy or Traefik route.
+- **Grafana portal.** One folder per service (`homeBuddy`, `authBuddy`, `finanzBuddy`, `calendarBuddy`, `voiceBuddy`); the home dashboard is the homeBuddy overview with the state of every target. Dashboards and the datasource are provisioned and read-only. Sign-in uses the built-in admin account with `GRAFANA_ADMIN_PASSWORD`; there is no anonymous access or sign-up.
 - **Access.** Grafana is reached only through Traefik at `https://monitoring.<HOMEBUDDY_DOMAIN>/` (or `monitoring.localhost`), with HTTPS-only session cookies. Prometheus is not routed and publishes no port.
 - **Retention.** 15 days of samples in the `prometheus-data` volume.
 - **New services.** A new service adds its metrics network, scrape jobs, and dashboards folder here and in `monitoring/` in its umbrella change.
@@ -110,8 +124,8 @@ The root compose runs the only Prometheus (`homebuddy-prometheus`) and the only 
 
 The root compose also runs the only log store (`homebuddy-loki`) and the only log collector (`homebuddy-alloy`) of a host. Their configuration lives in [`monitoring/loki/`](../monitoring/loki/) and [`monitoring/alloy/`](../monitoring/alloy/). Normative rules: root capability `homebuddy-logging`.
 
-- **Log flow.** Docker API → Alloy → Loki → Grafana. Alloy reads stdout and stderr of every container whose name starts with `homebuddy-`, `authbuddy-`, `finanzbuddy-`, or `calendarbuddy-` through `homebuddy-docker-socket-proxy` (Alloy has no Docker socket), picks up containers started later, and ignores every other container. Services only log to stdout and stderr; no service stack changes or joins a root network for logging.
-- **Labels.** `service` (`authbuddy`, `finanzbuddy`, `calendarbuddy`, `homebuddy`, taken from the container name prefix and equal to the metric `service` label), `component` (container name without its `<service>-` prefix), `container`, and `stream` (`stdout` or `stderr`). No label comes from log content; Loki detects log levels into structured metadata only.
+- **Log flow.** Docker API → Alloy → Loki → Grafana. Alloy reads stdout and stderr of every container whose name starts with `homebuddy-`, `authbuddy-`, `finanzbuddy-`, `calendarbuddy-`, or `voicebuddy-` through `homebuddy-docker-socket-proxy` (Alloy has no Docker socket), picks up containers started later, and ignores every other container. Services only log to stdout and stderr; no service stack changes or joins a root network for logging.
+- **Labels.** `service` (`authbuddy`, `finanzbuddy`, `calendarbuddy`, `voicebuddy`, `homebuddy`, taken from the container name prefix and equal to the metric `service` label), `component` (container name without its `<service>-` prefix), `container`, and `stream` (`stdout` or `stderr`). No label comes from log content; Loki detects log levels into structured metadata only.
 - **Retention.** 15 days in the `loki-data` volume; Alloy keeps its read positions in `alloy-data`.
 - **Loki outages.** Alloy retries a batch without limit (backoff up to one minute), so lines written while Loki is down arrive once it returns. Restarting Alloy during a Loki outage loses the batch it holds in memory; the experimental `loki.write` WAL does not replay it in Alloy v1.22 and is not used.
 - **Access.** Loki runs without authentication and is therefore on `homebuddy-backend` only: neither Loki nor Alloy publishes a host port, and Traefik does not route them. Logs are read in Grafana, behind its sign-in: datasource `Loki` and the dashboard `homeBuddy Logs` in the `homeBuddy` folder, linked from the overview.
@@ -124,7 +138,7 @@ The root compose also runs the only trace store (`homebuddy-tempo`) of a host; A
 
 - **Trace flow.** Component → OTLP over HTTP to `http://homebuddy-alloy:4318/v1/traces` over its own `<service>-metrics` network → Alloy (removes `http.request.header.authorization`, `http.request.header.cookie`, `http.response.header.set-cookie`, and any attribute whose key contains `password`, `token`, or `secret`; clears span status messages and drops `exception.message` and `exception.stacktrace` from spans and span events, keeping `exception.type`; batches) → OTLP gRPC to `homebuddy-tempo:4317` on `homebuddy-backend` → Grafana. No service joins a root network for tracing.
 - **Isolation.** On the metrics networks only Alloy's port 4318 is reachable; its own HTTP server (UI, debug, `/metrics`) listens on `127.0.0.1:12345`. Tempo joins only `homebuddy-backend`, so no service can resolve it or read another service's traces through its query API.
-- **Convention.** Resource attributes `service.name` = `<service>-<component>` (the scrape job name: `authbuddy-auth-service`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `calendarbuddy-calendar-api`) and `service.namespace` = the lowercase service name. W3C Trace Context on every HTTP call and in Kafka record headers; finanzBuddy's outbox stores the upload's context, so an upload is one trace from `api-gateway` through Kafka and `parser-service` back to the status callback. Spring Boot components use the OpenTelemetry starter, with the export endpoint set only in Compose.
+- **Convention.** Resource attributes `service.name` = `<service>-<component>` (the scrape job name: `authbuddy-auth-service`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `calendarbuddy-calendar-api`, `voicebuddy-app`) and `service.namespace` = the lowercase service name. W3C Trace Context on every HTTP call and in Kafka record headers; finanzBuddy's outbox stores the upload's context, so an upload is one trace from `api-gateway` through Kafka and `parser-service` back to the status callback. Spring Boot components use the OpenTelemetry starter, with the export endpoint set only in Compose.
 - **Sampling.** Every request is sampled by default (probability 1.0). Operators lower it per component with a variable in that service's `.env` (`AUTH_SERVICE_TRACING_SAMPLING_PROBABILITY`, `API_GATEWAY_TRACING_SAMPLING_PROBABILITY`, `PARSER_SERVICE_TRACING_SAMPLING_PROBABILITY`, `CALENDAR_API_TRACING_SAMPLING_PROBABILITY`); downstream components follow the caller's decision.
 - **Privacy.** Spans carry no passwords, tokens, cookies, `Authorization` headers, bodies, e-mail addresses, or financial values; span names use route templates. Alloy's scrubbing is a second line of defense. Tempo runs at log level `warn`, so searched-for values are not logged.
 - **Retention.** 15 days (`block_retention: 360h`) in the `tempo-data` volume. Tempo's metrics generator runs only the `local-blocks` processor, keeping every span kind (`filter_server_spans: false`), so TraceQL metrics (rate, errors, duration) work without writing to Prometheus and include `parser-service`'s Kafka consumer spans; metric queries may span the whole retention (`query_frontend.metrics.max_duration: 360h`). The `homeBuddy Traces` dashboard counts server and consumer spans. The one-shot `homebuddy-volume-init` container hands the volume to Tempo's user before Tempo starts, and the Alloy volume to Alloy's user.
@@ -132,6 +146,16 @@ The root compose also runs the only trace store (`homebuddy-tempo`) of a host; A
 - **Trace-log links.** Spring Boot writes `[<traceId>-<spanId>]` into every log line inside a trace. The `Loki` datasource turns it into a link to the trace (derived field `TraceID`), and the `Tempo` datasource links each span to the Loki lines of its `service` that contain the trace id (±5 minutes).
 - **Access.** Neither Tempo nor Alloy publishes a host port, and Traefik does not route them. Traces are read in Grafana, behind its sign-in: datasource `Tempo` and the dashboard `homeBuddy Traces` in the `homeBuddy` folder, linked from the overview.
 - **New services.** A new service's umbrella change attaches Alloy to the service's metrics network and includes a per-service change that exports traces following `homebuddy-tracing`.
+
+## Voice control
+
+Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/add-homebuddy-voice/proposal.md); its design holds the rationale.
+
+- **Conversation.** A signed-in product page loads voiceBuddy's widget through its own `/voice/` proxy. `voicebuddy-app` checks the token and the limit and opens the OpenAI session; audio then flows between the browser and OpenAI. The API key never reaches a browser.
+- **Actions.** Each product offers its actions as MCP tools on `/mcp` of its API, reachable over `<service>-voice` with the user's token and not routed by Traefik or a UI proxy. voiceBuddy is the only client. Its product list comes from its Compose file, not from the settings.
+- **Confirmation.** Deletions, series changes, and member removal are previewed and run only after a press in the widget's window. voiceBuddy enforces this itself.
+- **Egress.** `voicebuddy-egress` is a TCP relay that connects to `api.openai.com:443` only; `voicebuddy-app` validates that host's certificate through it.
+- **Adding a product.** Its umbrella change adds `<service>-voice` (and, for the button, the UI to `voicebuddy-embed` and the microphone on its hosts) and registers the endpoint; see voiceBuddy's [connecting guide](../voiceBuddy/docs/connecting-a-product.md).
 
 ## Delivery and releases
 
@@ -156,14 +180,15 @@ operator: set <SERVICE>_VERSION in .env ──► scripts/homebuddy.sh up
 | finanzBuddy | `finanzbuddy-ui` | `FINANZBUDDY_VERSION` |
 | calendarBuddy | `calendarbuddy-calendar-api` | `CALENDARBUDDY_VERSION` |
 | calendarBuddy | `calendarbuddy-ui` | `CALENDARBUDDY_VERSION` |
+| voiceBuddy | `voicebuddy-app` | `VOICEBUDDY_VERSION` |
 
 Images are `linux/amd64`, tagged `X.Y.Z` and `X.Y` (the latter moves to the newest patch of a minor version; deployments pin `X.Y.Z`), and the packages are public. The service Compose files reference them by `image:` with the version variable and do not build; the root build mode builds from source and tags the result `<service>-<component>:dev`. The root stack (Traefik, Prometheus, Grafana, Loki, Alloy, Tempo, the socket proxy) uses upstream images and has no version variable. A new service adds its images and variable to this table and its components to `docker-compose.build.yml` in its umbrella change.
 
-Rollout order: authBuddy first, because the product services verify tokens against it, then finanzBuddy and calendarBuddy. Rollback is setting the previous released version and running `up` again, between releases made for the central stack. Releases from before it cannot run in it; going back to them means restoring the previous commits of all four repositories (see the root README).
+Rollout order: authBuddy first, because the product services verify tokens against it, then finanzBuddy and calendarBuddy, then voiceBuddy. Rollback is setting the previous released version and running `up` again, between releases made for the central stack. Releases from before it cannot run in it; going back to them means restoring the previous commits of all four repositories (see the root README).
 
 ## Identity contract (summary)
 
-- Issuer: authBuddy only. RS256 JWT with `kid`; claims `iss=homebuddy-auth`, `sub` = account UUID, `email`, `aud` = service names (`finanzbuddy`, `calendarbuddy`), `iat`, `exp`.
+- Issuer: authBuddy only. RS256 JWT with `kid`; claims `iss=homebuddy-auth`, `sub` = account UUID, `email`, `aud` = service names (`finanzbuddy`, `calendarbuddy`, `voicebuddy`), `iat`, `exp`.
 - Consumers verify via JWKS, refresh on unknown `kid`, require issuer and their own audience, and map `sub` to a local projection. No service other than authBuddy issues user tokens.
 - One account is one family; everyone signed in with it has full access in every product.
 
@@ -179,5 +204,5 @@ No other container publishes a port, in any mode. A new service claims none.
 
 - Containers: `<service>-<component>`, equal to the Compose service key (for example `calendarbuddy-postgres`). Root containers use `homebuddy-`: `homebuddy-traefik`, `homebuddy-prometheus`, `homebuddy-grafana`, `homebuddy-loki`, `homebuddy-alloy`, `homebuddy-tempo`, `homebuddy-docker-socket-proxy`, and the one-shot `homebuddy-volume-init`.
 - Networks: see [Networks](#networks).
-- Volumes (engine names carry the prefix `homebuddy_`): `prometheus-data`, `grafana-data`, `loki-data`, `alloy-data`, `tempo-data`, `authbuddy-postgres-data`, `finanzbuddy-postgres-data`, `finanzbuddy-minio-data`, `finanzbuddy-kafka-data`, `calendarbuddy-postgres-data`.
+- Volumes (engine names carry the prefix `homebuddy_`): `prometheus-data`, `grafana-data`, `loki-data`, `alloy-data`, `tempo-data`, `authbuddy-postgres-data`, `finanzbuddy-postgres-data`, `finanzbuddy-minio-data`, `finanzbuddy-kafka-data`, `calendarbuddy-postgres-data`, `voicebuddy-data`.
 - Root `.env`: `HOMEBUDDY_DOMAIN`, `HOMEBUDDY_BIND_ADDRESS`, `GRAFANA_ADMIN_PASSWORD`, `DOCKER_SOCKET_GID`.

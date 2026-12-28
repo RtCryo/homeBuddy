@@ -1,6 +1,6 @@
 # homeBuddy workspace instructions
 
-These instructions apply to the root workspace. Each service repository (`authBuddy/`, `finanzBuddy/`, `calendarBuddy/`) has its own `AGENTS.md`, which applies to work inside that folder in addition to this file.
+These instructions apply to the root workspace. Each service repository (`authBuddy/`, `finanzBuddy/`, `calendarBuddy/`, `voiceBuddy/`) has its own `AGENTS.md`, which applies to work inside that folder in addition to this file.
 
 ## Language
 
