@@ -41,7 +41,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 ## 6. Verification of the whole system
 
-- [ ] 6.1 Run a scripted set of at least 30 spoken commands in Russian, German, and English against the real calendar with a test account, covering every tool, `show_calendar`, relative dates, missing details, and corrections. Verify that at least 90 % reach the right result, that no critical action runs without a press, and record results and average cost per dialog in design.md. If the target is missed, compare with `gpt-realtime-2.1` and let the owner choose the default.
+- [x] 6.1 Run a scripted set of at least 30 spoken commands in Russian, German, and English against the real calendar with a test account, covering every tool, `show_calendar`, relative dates, missing details, and corrections. Verify that at least 90 % reach the right result, that no critical action runs without a press, and record results and average cost per dialog in design.md. If the target is missed, compare with `gpt-realtime-2.1` and let the owner choose the default.
 - [x] 6.2 Verify the dialog the owner described: ask to delete three appointments, see all three in one window, hear the request to confirm, say "yes" (nothing happens), press Confirm (all three are deleted and the calendar updates).
 - [ ] 6.3 Verify on desktop Chrome, Edge, and Firefox, Android Chrome, and iPhone Safari: microphone permission, interruption, no echo loop, window usable by touch, and release of the microphone on every way a conversation can end.
 - [x] 6.4 Verify limit and usage: with a low daily limit, a running conversation ends and a new one is refused; compare one day's estimate with OpenAI's usage page and record the difference.
