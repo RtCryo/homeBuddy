@@ -44,10 +44,10 @@ The per-service changes are created in their repositories as the first task of t
 
 | Order | Repository | Change | Delivers |
 |---|---|---|---|
-| 1 | voiceBuddy (new) | [`add-voice-buddy`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-voice-buddy/proposal.md) | Widget, provider contract with the OpenAI adapter, settings web service, session API, egress relay, Compose file, CI, releases |
-| 2 | authBuddy | [`add-voice-audience`](../../../authBuddy/openspec/changes/archive/2026-12-28-add-voice-audience/proposal.md) | Audience `voicebuddy` in issued tokens; membership in `voicebuddy-identity` as `auth` |
+| 1 | voiceBuddy (new) | [`add-voice-buddy`](../../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-voice-buddy/proposal.md) | Widget, provider contract with the OpenAI adapter, settings web service, session API, egress relay, Compose file, CI, releases |
+| 2 | authBuddy | [`add-voice-audience`](../../../../authBuddy/openspec/changes/archive/2026-12-28-add-voice-audience/proposal.md) | Audience `voicebuddy` in issued tokens; membership in `voicebuddy-identity` as `auth` |
 | 2 | root | this change | Manifest, Compose include, bootstrap networks and certificate, Traefik, hardening check, monitoring, documentation |
-| 3 | calendarBuddy | [`add-calendar-voice-control`](../../../calendarBuddy/openspec/changes/archive/2026-12-28-add-calendar-voice-control/proposal.md) | MCP endpoint and calendar tools in `calendar-api`, embedded button, `/voice/` proxy, refresh after changes |
+| 3 | calendarBuddy | [`add-calendar-voice-control`](../../../../calendarBuddy/openspec/changes/archive/2026-12-28-add-calendar-voice-control/proposal.md) | MCP endpoint and calendar tools in `calendar-api`, embedded button, `/voice/` proxy, refresh after changes |
 
 finanzBuddy is not affected.
 

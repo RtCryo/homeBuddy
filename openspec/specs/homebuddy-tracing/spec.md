@@ -32,7 +32,7 @@ Every application component SHALL send its spans with OTLP over HTTP to `http://
 - **THEN** sign-in and the API call succeed as before, and the components only log that spans could not be exported
 
 ### Requirement: Traces follow one naming and propagation convention
-Every span SHALL carry the resource attributes `service.name`, set to `<service>-<component>` (the same value as the component's scrape job, for example `finanzbuddy-api-gateway`), and `service.namespace`, set to the lowercase service name (`authbuddy`, `finanzbuddy`, `calendarbuddy`). Components SHALL propagate trace context with the W3C Trace Context headers on every HTTP call and in the headers of every Kafka message between homeBuddy components, so that one request forms one trace across components and services. A message published asynchronously on behalf of a request, such as through an outbox, SHALL continue the trace of that request.
+Every span SHALL carry the resource attributes `service.name`, set to `<service>-<component>` (the same value as the component's scrape job, for example `finanzbuddy-api-gateway`), and `service.namespace`, set to the lowercase service name (`authbuddy`, `finanzbuddy`, `calendarbuddy`, `voicebuddy`). Components SHALL propagate trace context with the W3C Trace Context headers on every HTTP call and in the headers of every Kafka message between homeBuddy components, so that one request forms one trace across components and services. A message published asynchronously on behalf of a request, such as through an outbox, SHALL continue the trace of that request.
 
 #### Scenario: Request across two services
 - **WHEN** a product API validates a token and fetches authBuddy's signing keys during a request

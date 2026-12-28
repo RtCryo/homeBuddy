@@ -25,7 +25,7 @@ The root stack SHALL run exactly one Traefik (`homebuddy-traefik`), without a Co
 - **THEN** homeBuddy is reachable from the host and refuses connections from other devices
 
 ### Requirement: Hosts are derived from one domain
-Traefik SHALL route `finanz.<HOMEBUDDY_DOMAIN>` to finanzBuddy's UI, `calendar.<HOMEBUDDY_DOMAIN>` to calendarBuddy's UI, and `monitoring.<HOMEBUDDY_DOMAIN>` to the central Grafana, and SHALL route `finanz.localhost`, `calendar.localhost`, and `monitoring.localhost` the same way for the host itself. `HOMEBUDDY_DOMAIN` SHALL default to `homebuddy.home.arpa`. Traefik SHALL route nothing else: requests for any other host name, for an IP address, or without SNI SHALL be rejected without reaching a container. Traefik SHALL route only to product UIs and Grafana; it SHALL NOT route to any API, database, broker, object storage, Prometheus, Loki, Tempo, Alloy, or authBuddy directly.
+Traefik SHALL route `finanz.<HOMEBUDDY_DOMAIN>` to finanzBuddy's UI, `calendar.<HOMEBUDDY_DOMAIN>` to calendarBuddy's UI, `voice.<HOMEBUDDY_DOMAIN>` to voiceBuddy, and `monitoring.<HOMEBUDDY_DOMAIN>` to the central Grafana, and SHALL route `finanz.localhost`, `calendar.localhost`, `voice.localhost`, and `monitoring.localhost` the same way for the host itself. `HOMEBUDDY_DOMAIN` SHALL default to `homebuddy.home.arpa`. Traefik SHALL route nothing else: requests for any other host name, for an IP address, or without SNI SHALL be rejected without reaching a container. Traefik SHALL route only to product UIs, voiceBuddy, which serves its UI and API from one container, and Grafana; it SHALL NOT route to any metrics endpoint and SHALL NOT route to any other API, database, broker, object storage, Prometheus, Loki, Tempo, Alloy, or authBuddy directly.
 
 #### Scenario: Open a product from a phone
 - **WHEN** a phone in the home network that resolves `calendar.homebuddy.home.arpa` to the host and trusts the homeBuddy CA opens `https://calendar.homebuddy.home.arpa`
@@ -37,10 +37,14 @@ Traefik SHALL route `finanz.<HOMEBUDDY_DOMAIN>` to finanzBuddy's UI, `calendar.<
 
 #### Scenario: API not routed directly
 - **WHEN** a client tries every homeBuddy host name with the paths and ports of a product API, authBuddy, or Prometheus
-- **THEN** only requests under a UI's `/api/` path reach an API, through that UI's proxy
+- **THEN** only requests under a product UI's `/api/` or `/voice/` path, or under voiceBuddy's own `/api/` or `/voice/` path, reach an API
+
+#### Scenario: Open the voice settings
+- **WHEN** a device in the home network that trusts the homeBuddy CA opens `https://voice.homebuddy.home.arpa`
+- **THEN** voiceBuddy's settings web service loads without a certificate warning
 
 ### Requirement: TLS uses a local, name-constrained certificate authority
-The bootstrap defined by `homebuddy-stack` SHALL create a homeBuddy certificate authority once per machine and a server certificate signed by it whose subject alternative names are exactly the six host names served by Traefik. The CA certificate SHALL carry name constraints that permit only `HOMEBUDDY_DOMAIN` and `localhost` names, so that its key cannot issue a certificate valid for any other domain. The bootstrap SHALL renew the server certificate when it expires within 30 days or its names no longer match `HOMEBUDDY_DOMAIN`, and SHALL create a new CA, with a warning that every device must import it again, only when `HOMEBUDDY_DOMAIN` is outside the CA's name constraints. The CA's private key SHALL NOT be mounted into any container. Traefik SHALL accept only TLS 1.2 and 1.3 with forward-secret AEAD cipher suites and SHALL require SNI matching a served host. The CA certificate SHALL be provided as a file the operator can install on devices, with instructions in the README.
+The bootstrap defined by `homebuddy-stack` SHALL create a homeBuddy certificate authority once per machine and a server certificate signed by it whose subject alternative names are exactly the eight host names served by Traefik. The CA certificate SHALL carry name constraints that permit only `HOMEBUDDY_DOMAIN` and `localhost` names, so that its key cannot issue a certificate valid for any other domain. The bootstrap SHALL renew the server certificate when it expires within 30 days or its names no longer match `HOMEBUDDY_DOMAIN`, and SHALL create a new CA, with a warning that every device must import it again, only when `HOMEBUDDY_DOMAIN` is outside the CA's name constraints. The CA's private key SHALL NOT be mounted into any container. Traefik SHALL accept only TLS 1.2 and 1.3 with forward-secret AEAD cipher suites and SHALL require SNI matching a served host. The CA certificate SHALL be provided as a file the operator can install on devices, with instructions in the README.
 
 #### Scenario: Old TLS version
 - **WHEN** a client offers only TLS 1.1
@@ -57,6 +61,10 @@ The bootstrap defined by `homebuddy-stack` SHALL create a homeBuddy certificate 
 #### Scenario: Leaked CA cannot impersonate other sites
 - **WHEN** a certificate for `bank.example.com` is signed with the homeBuddy CA key
 - **THEN** a client that trusts the homeBuddy CA rejects it because of the name constraints
+
+#### Scenario: Update from six names
+- **WHEN** `up` runs on a machine whose server certificate lacks the `voice.` names
+- **THEN** a server certificate with all eight names signed by the existing CA is in use, and no device has to import a CA again
 
 ### Requirement: Only clients from private networks are served
 Traefik SHALL serve requests only from source addresses in loopback, RFC 1918 private, IPv4 link-local, IPv6 unique-local, and IPv6 link-local ranges, and SHALL answer every other source with 403 before routing. It SHALL ignore `X-Forwarded-*` and `Forwarded` headers sent by clients and SHALL pass the connecting client's address to the UIs in `X-Forwarded-For` and `X-Real-IP`.
@@ -76,7 +84,7 @@ This restriction and every per-client limit act on the source address that Traef
 - **THEN** the UI and authBuddy see the address that Traefik received for the client, not `1.2.3.4`
 
 ### Requirement: HTTP traffic is limited and hardened
-Traefik SHALL apply to every route: response headers `Strict-Transport-Security` (at least one year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, microphone, geolocation, and payment; removal of `Server` and `X-Powered-By` response headers; a per-client rate limit; a limit on concurrent requests per client; a maximum request body size (16 MiB on finanzBuddy for statement uploads, 1 MiB elsewhere); and read, write, and idle timeouts that close slow or idle connections. Requests to `/api/auth/` on a product host SHALL have a stricter per-client rate limit than other paths. Traefik's access log SHALL be written to standard output as JSON and SHALL NOT contain the `Authorization`, `Cookie`, or `Set-Cookie` headers.
+Traefik SHALL apply to every route: response headers `Strict-Transport-Security` (at least one year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, geolocation, and payment, and disables the microphone except for the own origin of a product that embeds voice control according to `homebuddy-voice` (in this change only calendarBuddy); removal of `Server` and `X-Powered-By` response headers; a per-client rate limit; a limit on concurrent requests per client; a maximum request body size (16 MiB on finanzBuddy for statement uploads, 1 MiB elsewhere); and read, write, and idle timeouts that close slow or idle connections. Requests to `/api/auth/` on a product host SHALL have a stricter per-client rate limit than other paths. Traefik's access log SHALL be written to standard output as JSON and SHALL NOT contain the `Authorization`, `Cookie`, or `Set-Cookie` headers.
 
 #### Scenario: Security headers
 - **WHEN** a browser loads any page through Traefik
@@ -97,6 +105,10 @@ Traefik SHALL apply to every route: response headers `Strict-Transport-Security`
 #### Scenario: Tokens are not logged
 - **WHEN** a signed-in browser calls a product API through Traefik
 - **THEN** the access log line contains the method, host, path, status, and duration, but no `Authorization` or cookie value
+
+#### Scenario: Microphone permission
+- **WHEN** a browser loads a page from the calendar hosts and from the finanz, voice, and monitoring hosts
+- **THEN** only the calendar hosts' `Permissions-Policy` allows the microphone, for their own origin only
 
 ### Requirement: Traefik is observable without being exposed
 Traefik SHALL expose Prometheus metrics and a health endpoint only on an internal entry point that the central Prometheus reaches over the internal network `homebuddy-traefik-metrics`, whose only members are Traefik and Prometheus. Its container healthcheck SHALL use that health endpoint.

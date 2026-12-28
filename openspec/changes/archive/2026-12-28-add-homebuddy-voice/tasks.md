@@ -5,12 +5,12 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 ## 1. Preparation
 
 - [x] 1.1 Have the owner create the empty GitHub repository `RtCryo/voiceBuddy`, then clone it to `voiceBuddy/`, run `openspec init`, and add an `AGENTS.md` modeled on calendarBuddy's. Verify that `git -C voiceBuddy remote -v` shows the repository and `openspec list` works there.
-- [x] 1.2 Propose the per-service changes, each on its own branch: authBuddy [`add-voice-audience`](../../../authBuddy/openspec/changes/archive/2026-12-28-add-voice-audience/proposal.md), voiceBuddy [`add-voice-buddy`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-voice-buddy/proposal.md), calendarBuddy [`add-calendar-voice-control`](../../../calendarBuddy/openspec/changes/archive/2026-12-28-add-calendar-voice-control/proposal.md). They reference the root capabilities and specify only service behavior, following design.md decisions 1 to 9, 11, and 12. Verify that `openspec validate <change> --strict` passes in each repository and the three links resolve.
+- [x] 1.2 Propose the per-service changes, each on its own branch: authBuddy [`add-voice-audience`](../../../../authBuddy/openspec/changes/archive/2026-12-28-add-voice-audience/proposal.md), voiceBuddy [`add-voice-buddy`](../../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-voice-buddy/proposal.md), calendarBuddy [`add-calendar-voice-control`](../../../../calendarBuddy/openspec/changes/archive/2026-12-28-add-calendar-voice-control/proposal.md). They reference the root capabilities and specify only service behavior, following design.md decisions 1 to 9, 11, and 12. Verify that `openspec validate <change> --strict` passes in each repository and the three links resolve.
 
 ## 2. authBuddy: `add-voice-audience`
 
 - [x] 2.1 Verify that the authBuddy change is implemented: a new token contains the audiences `finanzbuddy`, `calendarbuddy`, and `voicebuddy`, its Compose file joins `voicebuddy-identity` with the alias `auth`, and its tests pass.
-- [ ] 2.2 Verify after its release that sign-in to finanzBuddy and calendarBuddy works with old and new tokens.
+- [x] 2.2 Verify after its release that sign-in to finanzBuddy and calendarBuddy works with old and new tokens.
 
 ## 3. voiceBuddy: `add-voice-buddy`
 
@@ -22,7 +22,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 - [x] 3.6 Verify the widget: tests cover every scenario of `homebuddy-voice` for conversation and confirmation with the simulated provider, including spoken yes, cancel, timeout, several actions in one window, partial failure, and page actions. An accessibility check reports no violation.
 - [x] 3.7 Verify the settings web service in the browser: enter, test, replace, and remove a key; change every setting; switch a product off and see its reachability; read the usage page; and check its palette and layout at 360 px and 1440 px against `homebuddy-ui-family`.
 - [x] 3.8 Verify the egress relay: `voicebuddy-app` reaches `api.openai.com` with a valid certificate, and no other destination directly or through the relay.
-- [ ] 3.9 Verify that the documentation covers architecture, the guide for connecting further products (MCP tools, previews, embedding), and the guide for adding a provider, and that the first release publishes its image.
+- [x] 3.9 Verify that the documentation covers architecture, the guide for connecting further products (MCP tools, previews, embedding), and the guide for adding a provider, and that the first release publishes its image.
 
 ## 4. Root workspace
 
@@ -50,4 +50,4 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 ## 7. Completion
 
-- [ ] 7.1 Archive the per-service changes, then this change, and open the pull requests afterwards. Merge the authBuddy, calendarBuddy, and root pull requests together, as described in design.md (Migration Plan). Verify that `openspec validate --all --strict` passes in the root and `openspec/specs/homebuddy-voice/spec.md` exists.
+- [x] 7.1 Archive the per-service changes, then this change, and open the pull requests afterwards. Merge the authBuddy, calendarBuddy, and root pull requests together, as described in design.md (Migration Plan). Verify that `openspec validate --all --strict` passes in the root and `openspec/specs/homebuddy-voice/spec.md` exists.
