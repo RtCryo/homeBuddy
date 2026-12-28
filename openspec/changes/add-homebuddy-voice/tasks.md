@@ -5,7 +5,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 ## 1. Preparation
 
 - [x] 1.1 Have the owner create the empty GitHub repository `RtCryo/voiceBuddy`, then clone it to `voiceBuddy/`, run `openspec init`, and add an `AGENTS.md` modeled on calendarBuddy's. Verify that `git -C voiceBuddy remote -v` shows the repository and `openspec list` works there.
-- [x] 1.2 Propose the per-service changes, each on its own branch: authBuddy [`add-voice-audience`](../../../authBuddy/openspec/changes/add-voice-audience/proposal.md), voiceBuddy [`add-voice-buddy`](../../../voiceBuddy/openspec/changes/add-voice-buddy/proposal.md), calendarBuddy [`add-calendar-voice-control`](../../../calendarBuddy/openspec/changes/add-calendar-voice-control/proposal.md). They reference the root capabilities and specify only service behavior, following design.md decisions 1 to 9, 11, and 12. Verify that `openspec validate <change> --strict` passes in each repository and the three links resolve.
+- [x] 1.2 Propose the per-service changes, each on its own branch: authBuddy [`add-voice-audience`](../../../authBuddy/openspec/changes/archive/2026-12-28-add-voice-audience/proposal.md), voiceBuddy [`add-voice-buddy`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-voice-buddy/proposal.md), calendarBuddy [`add-calendar-voice-control`](../../../calendarBuddy/openspec/changes/archive/2026-12-28-add-calendar-voice-control/proposal.md). They reference the root capabilities and specify only service behavior, following design.md decisions 1 to 9, 11, and 12. Verify that `openspec validate <change> --strict` passes in each repository and the three links resolve.
 
 ## 2. authBuddy: `add-voice-audience`
 
