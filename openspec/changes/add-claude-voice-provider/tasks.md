@@ -4,7 +4,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 ## 1. voiceBuddy: `add-claude-provider`
 
-- [x] 1.1 Verify that the trial in [`add-claude-provider`](../../../voiceBuddy/openspec/changes/add-claude-provider/tasks.md) is recorded and that the owner decided to continue. Otherwise withdraw this change.
+- [x] 1.1 Verify that the trial in [`add-claude-provider`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-claude-provider/tasks.md) is recorded and that the owner decided to continue. Otherwise withdraw this change.
 - [ ] 1.2 Verify that the voiceBuddy change is implemented, that its `ci` check passes, and that its release has published the image.
 
 ## 2. Root workspace

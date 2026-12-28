@@ -26,7 +26,7 @@ None.
 
 ## Impact
 
-- **voiceBuddy:** implemented by [`add-claude-provider`](../../../voiceBuddy/openspec/changes/add-claude-provider/proposal.md), which started with a trial and a decision by the owner.
+- **voiceBuddy:** implemented by [`add-claude-provider`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-claude-provider/proposal.md), which started with a trial and a decision by the owner.
 - **authBuddy, calendarBuddy, finanzBuddy:** no change. Networks, ports on the host, and the embedding contract stay the same.
 - **Root:** `docs/ARCHITECTURE.md` and the voice section of `README.md`.
 - **Rollout order:** agree on this contract, release voiceBuddy, set its new version in the installation, then merge the root documentation.

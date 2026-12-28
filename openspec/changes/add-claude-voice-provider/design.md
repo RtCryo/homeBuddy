@@ -2,7 +2,7 @@
 
 ## Context
 
-This change only adapts the shared contract. How voiceBuddy implements it, and the alternatives, are in the design of [`add-claude-provider`](../../../voiceBuddy/openspec/changes/add-claude-provider/design.md).
+This change only adapts the shared contract. How voiceBuddy implements it, and the alternatives, are in the design of [`add-claude-provider`](../../../voiceBuddy/openspec/changes/archive/2026-12-28-add-claude-provider/design.md).
 
 ## Goals / Non-Goals
 
