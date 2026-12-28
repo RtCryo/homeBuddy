@@ -34,7 +34,7 @@ The element SHALL isolate its styles from the product, SHALL take colors, radii,
 - **THEN** it can be focused and activated, and its name and state (ready, connecting, listening, speaking, working, waiting for confirmation) are announced
 
 ### Requirement: Pressing the button starts a spoken conversation
-Pressing the button SHALL start a live conversation in which the user speaks freely, without pressing again for each sentence. The assistant SHALL answer by voice in the language the user speaks, or in the language fixed in the settings. The user SHALL be able to interrupt the assistant by speaking. The assistant SHALL ask a short question when a required detail is missing or ambiguous instead of guessing, and SHALL report an action as done only after its tool succeeded.
+Pressing the button SHALL start a live conversation in which the user speaks freely, without pressing again for each sentence. The assistant SHALL answer by voice in the language the user speaks, or in the language fixed in the settings. With a provider that relies on the speech functions of the browser, an automatic language SHALL mean the language of the browser. When the browser lacks the functions that the selected provider needs, the element SHALL say so and SHALL NOT request the microphone. The user SHALL be able to interrupt the assistant by speaking. The assistant SHALL ask a short question when a required detail is missing or ambiguous instead of guessing, and SHALL report an action as done only after its tool succeeded.
 
 The conversation SHALL end when the user presses the button again, asks to stop, or says that nothing more is needed; when nobody has spoken for the silence timeout; when the maximum duration is reached; when the page is closed or hidden; when the user signs out; or when the daily limit is reached. Ending SHALL release the microphone and close the provider connection. The microphone SHALL never be active outside a conversation, and an active conversation SHALL be visible at all times.
 
@@ -61,6 +61,10 @@ The conversation SHALL end when the user presses the button again, asks to stop,
 #### Scenario: Connection lost
 - **WHEN** the provider connection fails during a conversation
 - **THEN** the conversation ends with a visible message, the microphone is released, unconfirmed actions are discarded, and completed actions remain
+
+#### Scenario: Browser without speech recognition
+- **WHEN** the selected provider relies on the browser's speech functions and the browser has no speech recognition
+- **THEN** the element says that this browser cannot be used with the selected provider, and neither the microphone nor a provider session is requested
 
 ### Requirement: Products publish their actions as MCP tools
 A product that can be controlled by voice SHALL serve an MCP endpoint over the Streamable HTTP transport at the path `/mcp` of its API. The endpoint SHALL NOT be reachable through Traefik or a UI proxy. Each tool SHALL have a name unique within the product, an English description of its effect, a JSON Schema for its parameters that rejects unknown properties, and explicit values for the annotations `readOnlyHint` and `destructiveHint`. A tool that changes data SHALL also declare whether it needs confirmation, as defined in "Critical actions are confirmed by pressing a button"; voiceBuddy SHALL NOT offer the model a data-changing tool without this declaration.
@@ -140,15 +144,15 @@ The actions SHALL run only after the user presses **Confirm**, and exactly as pr
 - **THEN** no appointment is deleted without the user pressing Confirm
 
 ### Requirement: AI providers are interchangeable
-Everything specific to an AI provider SHALL be contained in a provider adapter behind one provider contract covering opening and closing a session, audio, interruptions, tool calls and results, usage, and errors. The embedding contract, MCP tools, confirmation window, spending limit, and stored usage SHALL be the same for every provider. The settings SHALL offer exactly the providers the installed version implements, and a change of provider SHALL apply to the next conversation without a restart or a change in any product. In this change the only provider SHALL be OpenAI.
+Everything specific to an AI provider SHALL be contained in a provider adapter behind one provider contract covering opening and closing a session, audio, interruptions, tool calls and results, usage, and errors. The embedding contract, MCP tools, confirmation window, spending limit, and stored usage SHALL be the same for every provider. The settings SHALL offer exactly the providers the installed version implements, and a change of provider SHALL apply to the next conversation without a restart or a change in any product. The providers SHALL be OpenAI, which hears and speaks itself, and Claude from Anthropic, which works with text and relies on the speech functions of the browser.
 
 #### Scenario: Provider changed in the settings
-- **WHEN** a later version implements a second provider and a user selects it and saves its key
+- **WHEN** a user selects Claude instead of OpenAI and saves the token of their Claude subscription
 - **THEN** the next conversation uses it, and calendarBuddy runs unchanged
 
 #### Scenario: Contract verified
 - **WHEN** the provider contract tests run
-- **THEN** they pass for the OpenAI adapter and for a simulated provider with a different connection type
+- **THEN** they pass for the OpenAI adapter, the Claude adapter, and a simulated provider with a different connection type
 
 ### Requirement: Settings live in one web service
 All voice settings SHALL be managed in the web service at `voice.<HOMEBUDDY_DOMAIN>` and SHALL apply to the whole installation. None of them SHALL need to be set in an `.env` file or in a product. Any signed-in homeBuddy account SHALL be able to read and change them. The settings SHALL be: voice control on or off; provider; API key per provider; model; voice; language (automatic or fixed); silence timeout; maximum conversation duration; daily spending limit; time zone of the limit; prices per model; and which registered products voice control may use. The page SHALL show for each registered product whether its tools are reachable. Addresses of products SHALL NOT be editable there, because the user's token is sent to them. Invalid values SHALL be rejected with a message at the field. A change SHALL apply to the next conversation. The page SHALL show when and by which account the settings were last changed.
@@ -172,7 +176,7 @@ An API key SHALL be stored encrypted with a key kept outside the settings databa
 - **THEN** it receives 401 and no data
 
 ### Requirement: Spending is recorded and limited
-voiceBuddy SHALL record for each conversation the account, product, provider, model, start, duration, token counts by kind, and the cost computed from the prices in the settings. The daily limit SHALL default to 1.00 USD. When the day's recorded cost reaches it, new conversations SHALL be refused and a running conversation SHALL end after its current response, with a message naming the reason. The settings web service SHALL show the cost of today and of the current month, per day and per product, and SHALL state that the amounts are estimates based on what browsers report, so the provider's invoice is authoritative. Usage records SHALL be deleted after 13 months.
+voiceBuddy SHALL record for each conversation the account, product, provider, model, start, duration, token counts by kind, and the cost computed from the prices in the settings. Token counts SHALL come from the provider's response when voiceBuddy calls the model itself, and from the browser's report otherwise. The daily limit SHALL default to 1.00 USD. When the day's recorded cost reaches it, new conversations SHALL be refused and a running conversation SHALL end after its current response, with a message naming the reason. The settings web service SHALL show the cost of today and of the current month, per day and per product, and SHALL state that the amounts are estimates, so the provider's invoice is authoritative. Usage records SHALL be deleted after 13 months.
 
 #### Scenario: Limit reached before the start
 - **WHEN** today's cost has reached the limit and a user presses the button
@@ -187,15 +191,19 @@ voiceBuddy SHALL record for each conversation the account, product, provider, mo
 - **THEN** later usage is priced with the new value and recorded costs do not change
 
 ### Requirement: Conversations stay private
-Audio SHALL NOT pass through any homeBuddy container. Tool arguments, tool results, and previews SHALL pass through voiceBuddy only in memory and only as long as the conversation needs them. Audio, transcripts, tool arguments, tool results, and user tokens SHALL NOT be stored by voiceBuddy and SHALL NOT appear in logs, metrics, or traces of any component. Data SHALL go to the AI provider only during a conversation the user started, and only the audio, the assistant's instructions, the context and tool descriptions of the products used, and the results of tools called in that conversation. Before the first conversation on a device, the element SHALL explain that speech and looked-up data are sent to the selected provider, name it, and start only after the user agrees.
+Audio SHALL NOT pass through any homeBuddy container. The text of a conversation SHALL pass through voiceBuddy only when the selected provider works with text. This text, tool arguments, tool results, and previews SHALL pass through voiceBuddy only in memory and only as long as the conversation needs them. Audio, transcripts, tool arguments, tool results, and user tokens SHALL NOT be stored by voiceBuddy and SHALL NOT appear in logs, metrics, or traces of any component. Data SHALL go to the AI provider only during a conversation the user started, and only the audio or its text, the assistant's instructions, the context and tool descriptions of the products used, and the results of tools called in that conversation. When a provider relies on the speech functions of the browser, the browser MAY send audio to the speech service of its manufacturer; homeBuddy SHALL NOT send it anywhere else. Before the first conversation with a provider on a device, the element SHALL explain which data go to the selected provider, name it, say when the browser's manufacturer may receive the audio, and start only after the user agrees.
 
 #### Scenario: First use on a device
 - **WHEN** a user presses the button for the first time on a device
-- **THEN** the notice naming OpenAI is shown, and neither the microphone nor the provider is used until the user agrees
+- **THEN** the notice naming the selected provider is shown, and neither the microphone nor the provider is used until the user agrees
 
 #### Scenario: Search the logs
 - **WHEN** an operator searches logs, metrics, traces, and voiceBuddy's database after a conversation for its words, appointment titles, member names, tokens, and the API key
 - **THEN** none of them is found
+
+#### Scenario: Conversation with Claude
+- **WHEN** a user talks to the assistant while Claude is selected
+- **THEN** Anthropic receives text and looked-up data but no audio, and the text is gone from voiceBuddy's memory after the conversation
 
 ### Requirement: New products join voice control in an umbrella change
 An umbrella change that adds voice control to a product SHALL add the network `<service>-voice` to the bootstrap, the Compose files, and the architecture documentation, register the product's MCP endpoint in voiceBuddy's deployment configuration, and include a per-service change that publishes the tools according to this capability. When the product's UI embeds the voice button, the same umbrella change SHALL add the UI to `voicebuddy-embed` and allow the microphone on the product's hosts at the edge.

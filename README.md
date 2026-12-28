@@ -124,14 +124,32 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 ### Voice control
 
-The calendar pages have a voice button. The assistant speaks through OpenAI's Realtime API, so voice control needs an internet connection, an OpenAI account with billing, and an API key.
+The calendar pages have a voice button. Voice control needs an internet connection and one of two providers, selected in the voice settings:
+
+| | OpenAI (default) | Claude (Anthropic) |
+|---|---|---|
+| Signs in with | API key of an OpenAI account with billing | Token of your own Claude subscription |
+| Costs | Billed by use | Uses the limits of the subscription; not billed per token |
+| Hears and speaks | OpenAI | The browser of each device |
+| Receives the audio | OpenAI | Possibly the manufacturer of the browser; not Anthropic and no homeBuddy container |
+| Receives the text and looked-up data | OpenAI | Anthropic |
+
+The steps below set up OpenAI. For Claude, do steps 2 and 3, then follow "Claude instead of OpenAI".
 
 1. **Project and key.** In the OpenAI dashboard, create a project for homeBuddy, set a monthly spend limit for it, and create an API key in it. A restricted key also needs read access to models (`api.model.read`), which the key test uses, and access to the Realtime API. The limit at OpenAI is the one that holds: voiceBuddy's own daily limit relies on what browsers report.
 2. **DNS.** Add `voice.<HOMEBUDDY_DOMAIN>` for every other device, as described above. An installation that already runs gets a new server certificate from `up`, signed by the same CA, so no device has to install anything again.
 3. **Sign in again.** Tokens issued before the authBuddy update do not name voiceBuddy. Sign out of each product and in again.
-4. **Settings.** Open `https://voice.<HOMEBUDDY_DOMAIN>/`, sign in with the family account, save the API key, and run the test. The page also holds the model, voice, language, timeouts, daily limit, prices, and the switch that hides the button everywhere.
+4. **Settings.** Open `https://voice.<HOMEBUDDY_DOMAIN>/`, sign in with the family account, save the API key, and run the test. The page also holds the provider, model, voice, language, timeouts, daily limit, prices, and the switch that hides the button everywhere.
 
-**Privacy.** While a conversation runs, the microphone audio goes from the browser directly to OpenAI, and so do the answers of the tools the assistant uses, such as appointment titles and family members' names. The button asks for agreement once per browser before the first conversation. homeBuddy stores no audio and no transcript, and logs neither; voiceBuddy keeps only usage and cost. The API key is stored encrypted and never returned to a browser. finanzBuddy has no voice control, and its pages may not use the microphone.
+**Claude instead of OpenAI.**
+
+- **Personal use only.** The subscription is yours, and Anthropic's [terms](https://code.claude.com/docs/en/legal-and-compliance) do not allow using it on behalf of other people. Use this provider only on a server that is personal to you.
+- **Token.** On a computer with [Claude Code](https://code.claude.com/docs/en/setup), run `claude setup-token` and approve it in the browser. In the voice settings, select Claude, save, then enter the token and run the test. The token is valid for one year; do not share or commit it.
+- **Browser.** Each device needs a browser with speech recognition; the button says so if it is missing. Compatibility data lists Chrome, Edge, Safari, and Firefox from version 160. Only Chrome on one computer has been tried.
+- **Language.** "Automatic" means the language of the browser. To speak another one, set the answer language. Only Russian has been tried.
+- **Limits.** At most three conversations run at the same time. The amounts in the settings are what the API would charge; they still count against the daily limit. How Anthropic may use your conversations follows the privacy settings of your claude.ai account.
+
+**Privacy.** While a conversation runs, the data in the table above go to the selected provider, including the answers of the tools the assistant uses, such as appointment titles and family members' names. With OpenAI the audio goes from the browser directly to OpenAI. With Claude the text passes through voiceBuddy, in memory only. The button asks for agreement once per browser and provider before the first conversation. homeBuddy stores no audio and no transcript, and logs neither; voiceBuddy keeps only usage and cost. The API key or token is stored encrypted and never returned to a browser. finanzBuddy has no voice control, and its pages may not use the microphone.
 
 ### Logs, metrics, and traces
 

@@ -11,7 +11,7 @@ Status: the platform rollout is complete and verified end to end. authBuddy issu
 | authBuddy | `authBuddy/` | Accounts, credentials, signing keys, token issuance, JWKS | — |
 | finanzBuddy | `finanzBuddy/` | Documents, transactions, categories, tags, rules; local user projection | authBuddy tokens and JWKS |
 | calendarBuddy | `calendarBuddy/` | Family members, appointments, recurrence; local account projection | authBuddy tokens and JWKS |
-| voiceBuddy | `voiceBuddy/` | Voice widget, voice settings, provider keys, usage | authBuddy tokens and JWKS; the products' MCP tools; OpenAI Realtime |
+| voiceBuddy | `voiceBuddy/` | Voice widget, voice settings, provider keys, usage | authBuddy tokens and JWKS; the products' MCP tools; OpenAI Realtime or Claude (Anthropic) |
 
 Each service owns its own database (PostgreSQL; voiceBuddy a SQLite volume). Services do not read each other's databases. Every service verifies tokens against authBuddy, and voiceBuddy calls the products' tools with the user's token; no product depends on voiceBuddy.
 
@@ -35,6 +35,7 @@ calendarbuddy-calendar-api ─JWKS (cached)──► auth:8080/.well-known/jwks.
 voicebuddy-app ──────────────JWKS (cached)──► auth:8080/.well-known/jwks.json   over voicebuddy-identity
 voicebuddy-app ──MCP──► calendarbuddy-calendar-api:8080/mcp                     over calendarbuddy-voice
 voicebuddy-app ──► voicebuddy-egress:8443 ──► api.openai.com:443                over voicebuddy-backend
+voicebuddy-app ──► voicebuddy-egress:8444 ──► api.anthropic.com:443             over voicebuddy-backend
 browser ◄──WebRTC audio and events──► OpenAI (not through homeBuddy)
 
 homebuddy-grafana ──► homebuddy-prometheus ─┬─ authbuddy-auth-service                  over authbuddy-metrics
@@ -149,12 +150,14 @@ The root compose also runs the only trace store (`homebuddy-tempo`) of a host; A
 
 ## Voice control
 
-Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale.
+Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale. The second provider, Claude, is added by the change [`add-claude-voice-provider`](../openspec/changes/archive/2026-12-28-add-claude-voice-provider/proposal.md).
 
-- **Conversation.** A signed-in product page loads voiceBuddy's widget through its own `/voice/` proxy. `voicebuddy-app` checks the token and the limit and opens the OpenAI session; audio then flows between the browser and OpenAI. The API key never reaches a browser.
+- **Conversation.** A signed-in product page loads voiceBuddy's widget through its own `/voice/` proxy. `voicebuddy-app` checks the token and the limit and opens a session with the selected provider. The API key or subscription token never reaches a browser.
+  - **OpenAI** hears and speaks itself; audio flows between the browser and OpenAI.
+  - **Claude** works with text. The browser does speech recognition and synthesis (its manufacturer may receive the audio), and `voicebuddy-app` runs one Claude Code process per conversation, at most three, with the owner's own subscription. The text passes through `voicebuddy-app` in memory only.
 - **Actions.** Each product offers its actions as MCP tools on `/mcp` of its API, reachable over `<service>-voice` with the user's token and not routed by Traefik or a UI proxy. voiceBuddy is the only client. Its product list comes from its Compose file, not from the settings.
 - **Confirmation.** Deletions, series changes, and member removal are previewed and run only after a press in the widget's window. voiceBuddy enforces this itself.
-- **Egress.** `voicebuddy-egress` is a TCP relay that connects to `api.openai.com:443` only; `voicebuddy-app` validates that host's certificate through it.
+- **Egress.** `voicebuddy-egress` is a TCP relay with two fixed destinations: port 8443 to `api.openai.com:443` and port 8444 to `api.anthropic.com:443`. It refuses a TLS connection that names another server, and `voicebuddy-app` validates the provider's certificate through it.
 - **Adding a product.** Its umbrella change adds `<service>-voice` (and, for the button, the UI to `voicebuddy-embed` and the microphone on its hosts) and registers the endpoint; see voiceBuddy's [connecting guide](../voiceBuddy/docs/connecting-a-product.md).
 
 ## Delivery and releases
