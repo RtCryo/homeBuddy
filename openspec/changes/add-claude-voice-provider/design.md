@@ -22,3 +22,12 @@ This change only adapts the shared contract. How voiceBuddy implements it, and t
 
 - [The earlier assistant with browser speech did not satisfy the owner] → voiceBuddy's change began with a trial, after which the owner decided to continue.
 - [A second external host widens egress] → One fixed host on its own relay port, TLS verified inside voiceBuddy's container, same single-member network.
+
+## Verification with voiceBuddy 1.1.0 (2026-12-28)
+
+In the owner's local stack.
+
+- **Release:** the `ci` check of the voiceBuddy pull request and of the release pull request passed, and the image `voicebuddy-app:1.1.0` is published.
+- **Egress:** from `voicebuddy-app`, direct connections to a public address and to both provider hosts failed. Through the relay, `api.openai.com` on port 8443 and `api.anthropic.com` on port 8444 answered with a verified certificate. `example.com`, another site of the same delivery network, and a provider host on the other provider's port were refused.
+- **Privacy:** logs of all five services and the traces and metrics of voiceBuddy from the last 24 hours, which include conversations with Claude, and voiceBuddy's database were searched for the appointment titles, notes, places, and member names of the calendar, for Cyrillic text (the conversations were in Russian), and for keys and tokens. Nothing was found. finanzBuddy's logs were searched in their newest 5000 lines only.
+- **Not yet verified:** `scripts/ci/check-hardening.sh` needs `jq`, which the owner's computer does not have; it runs in the `ci` check of the root pull request (task 3.2). A spoken conversation with each provider on the released version, switched without a restart, needs the owner (task 3.1).
