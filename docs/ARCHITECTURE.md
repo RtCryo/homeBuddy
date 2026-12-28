@@ -149,7 +149,7 @@ The root compose also runs the only trace store (`homebuddy-tempo`) of a host; A
 
 ## Voice control
 
-Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/add-homebuddy-voice/proposal.md); its design holds the rationale.
+Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale.
 
 - **Conversation.** A signed-in product page loads voiceBuddy's widget through its own `/voice/` proxy. `voicebuddy-app` checks the token and the limit and opens the OpenAI session; audio then flows between the browser and OpenAI. The API key never reaches a browser.
 - **Actions.** Each product offers its actions as MCP tools on `/mcp` of its API, reachable over `<service>-voice` with the user's token and not routed by Traefik or a UI proxy. voiceBuddy is the only client. Its product list comes from its Compose file, not from the settings.
