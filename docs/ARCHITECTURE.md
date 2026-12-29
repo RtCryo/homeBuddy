@@ -37,6 +37,7 @@ voicebuddy-app ──MCP──► calendarbuddy-calendar-api:8080/mcp           
 voicebuddy-app ──► voicebuddy-egress:8443 ──► api.openai.com:443                over voicebuddy-backend
 voicebuddy-app ──► voicebuddy-egress:8444 ──► api.anthropic.com:443             over voicebuddy-backend
 browser ◄──WebRTC audio and events──► OpenAI (not through homeBuddy)
+browser ───HTTPS───► api.open-meteo.com, geocoding-api.open-meteo.com (calendarBuddy weather, not through homeBuddy)
 
 homebuddy-grafana ──► homebuddy-prometheus ─┬─ authbuddy-auth-service                  over authbuddy-metrics
                                             ├─ finanzbuddy-api-gateway, -parser-service,
@@ -159,6 +160,7 @@ Normative rules: root capability `homebuddy-voice`, added by the change [`add-ho
 - **Confirmation.** Deletions, series changes, and member removal are previewed and run only after a press in the widget's window. voiceBuddy enforces this itself.
 - **Egress.** `voicebuddy-egress` is a TCP relay with two fixed destinations: port 8443 to `api.openai.com:443` and port 8444 to `api.anthropic.com:443`. It refuses a TLS connection that names another server, and `voicebuddy-app` validates the provider's certificate through it.
 - **Adding a product.** Its umbrella change adds `<service>-voice` (and, for the button, the UI to `voicebuddy-embed` and the microphone on its hosts) and registers the endpoint; see voiceBuddy's [connecting guide](../voiceBuddy/docs/connecting-a-product.md).
+- **Button placement.** The widget's button floats in the lower right corner and by default reserves room at the end of the page. A product may set its distances and that room with `--homebuddy-voice-right`, `--homebuddy-voice-bottom`, and `--homebuddy-voice-space`; one that reserves less keeps its controls clear of the button itself. calendarBuddy does so, so that its calendar fills the window. The embedding contract stays at version 1, and a release of voiceBuddy without these properties ignores them. Added by the change [`refine-voice-button-placement`](../openspec/changes/archive/2026-12-29-refine-voice-button-placement/proposal.md).
 
 ## Delivery and releases
 
