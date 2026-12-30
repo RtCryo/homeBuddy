@@ -466,6 +466,10 @@ ensure_tls() {
         fi
     fi
     cmp -s "$dir/ca.crt" "$dir/homebuddy-ca.crt" 2>/dev/null || cp "$dir/ca.crt" "$dir/homebuddy-ca.crt"
+
+    # A label of Traefik in docker-compose.yml: `up` recreates it when the certificate changed.
+    HOMEBUDDY_TLS_CERTIFICATE="$({ sha256sum || shasum -a 256; } 2>/dev/null < "$dir/server.crt" | cut -c1-64)"
+    export HOMEBUDDY_TLS_CERTIFICATE
 }
 
 # ensure_socket_gid: DOCKER_SOCKET_GID, the group of the Docker socket as the engine sees

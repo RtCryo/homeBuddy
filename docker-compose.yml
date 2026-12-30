@@ -63,6 +63,10 @@ services:
       - --configFile=/etc/traefik/traefik.yml
     environment:
       HOMEBUDDY_DOMAIN: ${HOMEBUDDY_DOMAIN:-homebuddy.home.arpa}
+    # The hash of the server certificate, set by the bootstrap. Compose does not notice that a secret
+    # file changed; with this label it recreates the container, so a renewed certificate is used.
+    labels:
+      homebuddy.tls-certificate: ${HOMEBUDDY_TLS_CERTIFICATE:-}
     ports:
       - "${HOMEBUDDY_BIND_ADDRESS:-0.0.0.0}:80:8080"
       - "${HOMEBUDDY_BIND_ADDRESS:-0.0.0.0}:443:8443"

@@ -129,7 +129,7 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 - **Before the update,** add `auth.<HOMEBUDDY_DOMAIN>` to the DNS of every other device, as described above. Without it a device cannot sign in to a product that has moved. `up` renews the server certificate with the same CA, so no device installs anything.
 - **How long it lasts.** A browser stays signed in until it has not been used for 30 days, and for at most 90 days.
-- **Signing out** in one product, or on the page above, applies to all products in that browser. Products that are already open follow within 15 minutes. Other devices stay signed in. On a shared computer, sign out when you leave: one sign-in opens every product.
+- **Signing out** in one product, or on the page above, applies to all products in that browser that already use this page. A product that still shows its own form is signed out separately. Products that are already open follow within 15 minutes. Other devices stay signed in. On a shared computer, sign out when you leave: one sign-in opens every product.
 - **Two groups of names.** The names under `.localhost` and those under `HOMEBUDDY_DOMAIN` have separate sign-ins.
 - **Password managers** have saved the password for the products' addresses and may not offer it at the new one. Look it up there once and save it again.
 - **Grafana** keeps its own administrator sign-in.

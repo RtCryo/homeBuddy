@@ -15,13 +15,14 @@ http:
         - redirect-https
       service: noop@internal
 
-    # The two requests that carry a password have a stricter limit on every host (auth-edge). The other
-    # paths under /api/auth/ have the ordinary one, because every page load renews a token there.
-    # Traefik keeps %2F in a path, and the UI proxies read it as a slash.
+    # Requests that carry a password have a stricter limit on every host (auth-edge). The five named
+    # paths have the ordinary one, because every page load renews a token there. Everything else under
+    # /api/auth/ is strict, and so is every path with "auth" and an encoded slash: Traefik keeps %2F,
+    # while the UI proxies read it as a slash, so it could hide a sign-in.
     finanzbuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathRegexp(`(?i)^/api(/|%2F)auth(/|%2F)(login|register)$`) && (Host(`finanz.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`finanz.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`finanz.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`finanz.localhost`))'
       priority: 200
       middlewares:
         - auth-edge
@@ -41,7 +42,7 @@ http:
     calendarbuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathRegexp(`(?i)^/api(/|%2F)auth(/|%2F)(login|register)$`) && (Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`))'
       priority: 200
       middlewares:
         - auth-edge
@@ -61,7 +62,7 @@ http:
     voicebuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathRegexp(`(?i)^/api(/|%2F)auth(/|%2F)(login|register)$`) && (Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`))'
       priority: 200
       middlewares:
         - auth-edge
@@ -81,7 +82,7 @@ http:
     authbuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathRegexp(`(?i)^/api(/|%2F)auth(/|%2F)(login|register)$`) && (Host(`auth.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`auth.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`auth.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`auth.localhost`))'
       priority: 200
       middlewares:
         - auth-edge

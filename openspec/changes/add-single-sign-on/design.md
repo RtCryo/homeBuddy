@@ -94,6 +94,8 @@ The pages follow the calendarBuddy anatomy, the shared reference since [`adopt-c
 
 Today the limit of 1 request per second with bursts of 10 covers all of `/api/auth/`. Page loads now cause renewals there, and with one shared client address a few open tabs could lock the family out. The strict limit therefore applies to `/api/auth/login` and `/api/auth/register` on every host; the other paths get the ordinary limit. authBuddy's own limit per address and email stays. Codes and cookies cannot be guessed at any rate the ordinary limit allows.
 
+The rule names the five harmless paths and is strict for everything else under `/api/auth/`, and for every path with `auth` and an encoded slash. Traefik keeps `%2F` while nginx resolves it, so a rule that names only the two password paths could be bypassed. Traefik counts separately for every router, so per product host.
+
 ### 8. `HOMEBUDDY_DOMAIN` reaches authBuddy through Compose
 
 authBuddy's Compose file uses `${HOMEBUDDY_DOMAIN:-homebuddy.home.arpa}`. An included file should see the root project's variables in addition to its own `.env`; task 2.2 verifies this before anything depends on it. The value is not added to authBuddy's `.env.example`, so that it has one source.

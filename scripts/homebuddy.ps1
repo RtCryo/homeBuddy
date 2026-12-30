@@ -579,6 +579,9 @@ function Invoke-Tls {
         ([System.IO.File]::ReadAllBytes($caCert) -join ',') -ne ([System.IO.File]::ReadAllBytes($homeCa) -join ',')) {
         Copy-Item -LiteralPath $caCert -Destination $homeCa -Force
     }
+
+    # A label of Traefik in docker-compose.yml: `up` recreates it when the certificate changed.
+    $env:HOMEBUDDY_TLS_CERTIFICATE = (Get-FileHash -LiteralPath $serverCert -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
 # Invoke-SocketGid: DOCKER_SOCKET_GID, the group of the Docker socket as the engine sees

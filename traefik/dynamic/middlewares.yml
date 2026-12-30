@@ -46,7 +46,8 @@ http:
         average: 100
         burst: 200
 
-    # Requests that carry a password: 1 request per second on average, bursts of 10.
+    # Requests that carry a password: 1 request per second on average, bursts of 10. Traefik counts
+    # separately for every router, so for each product's host; authBuddy's own limit covers all hosts.
     auth-rate-limit:
       rateLimit:
         average: 1
@@ -102,8 +103,8 @@ http:
           - in-flight
           - body-16m
 
-    # /api/auth/login and /api/auth/register on every host: the stricter per-client limit applies
-    # before the UI proxy.
+    # Requests that carry a password, on every host: the stricter per-client limit applies before the
+    # UI proxy (see the rule in routers.yml).
     auth-edge:
       chain:
         middlewares:
