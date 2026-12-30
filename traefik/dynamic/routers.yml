@@ -1,6 +1,7 @@
 # Routers and services of the central Traefik (design decision 3; capability homebuddy-edge).
 # The host names come from HOMEBUDDY_DOMAIN (Go template). Traefik routes only to the product UIs,
-# the voice settings service, and Grafana. No API, database, broker, Prometheus, Loki, Tempo, Alloy, or authBuddy is routed.
+# authBuddy's UI, the voice settings service, and Grafana. No API, database, broker, Prometheus,
+# Loki, Tempo, Alloy, or auth-service is routed.
 http:
   routers:
     # Plain HTTP for every host: lan-only, then a redirect to HTTPS on port 443.
@@ -14,10 +15,14 @@ http:
         - redirect-https
       service: noop@internal
 
+    # Requests that carry a password have a stricter limit on every host (auth-edge). The five named
+    # paths have the ordinary one, because every page load renews a token there. Everything else under
+    # /api/auth/ is strict, and so is every path with "auth" and an encoded slash: Traefik keeps %2F,
+    # while the UI proxies read it as a slash, so it could hide a sign-in.
     finanzbuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathPrefix(`/api/auth/`) && (Host(`finanz.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`finanz.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`finanz.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`finanz.localhost`))'
       priority: 200
       middlewares:
         - auth-edge
@@ -37,7 +42,7 @@ http:
     calendarbuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathPrefix(`/api/auth/`) && (Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`))'
       priority: 200
       middlewares:
         - auth-edge
@@ -68,7 +73,7 @@ http:
     voicebuddy-auth:
       entryPoints:
         - websecure
-      rule: 'PathPrefix(`/api/auth/`) && (Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`))'
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`))'
       priority: 200
       middlewares:
         - auth-edge
@@ -83,6 +88,26 @@ http:
       middlewares:
         - edge-default
       service: voicebuddy-app
+      tls: {}
+
+    authbuddy-auth:
+      entryPoints:
+        - websecure
+      rule: 'PathRegexp(`(?i)^/api/auth/|%2F.*auth|auth.*%2F`) && !PathRegexp(`^/api/auth/(authorize|token|refresh|logout|session)$`) && (Host(`auth.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`auth.localhost`))'
+      priority: 200
+      middlewares:
+        - auth-edge
+      service: authbuddy-ui
+      tls: {}
+
+    authbuddy:
+      entryPoints:
+        - websecure
+      rule: 'Host(`auth.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`auth.localhost`)'
+      priority: 100
+      middlewares:
+        - edge-default
+      service: authbuddy-ui
       tls: {}
 
     # The sample of a voice, the only sound on the settings host.
@@ -121,6 +146,11 @@ http:
       loadBalancer:
         servers:
           - url: http://voicebuddy-app:8080
+
+    authbuddy-ui:
+      loadBalancer:
+        servers:
+          - url: http://authbuddy-ui:8080
 
     homebuddy-grafana:
       loadBalancer:

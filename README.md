@@ -84,9 +84,10 @@ Plain `up` after `up --build` goes back to the released images.
 | `https://finanz.<HOMEBUDDY_DOMAIN>/` | finanzBuddy |
 | `https://calendar.<HOMEBUDDY_DOMAIN>/` | calendarBuddy |
 | `https://voice.<HOMEBUDDY_DOMAIN>/` | voiceBuddy settings and usage |
+| `https://auth.<HOMEBUDDY_DOMAIN>/` | Signing in, creating an account, signing out of everything |
 | `https://monitoring.<HOMEBUDDY_DOMAIN>/` | Grafana |
 
-`HOMEBUDDY_DOMAIN` is set in the root `.env` and defaults to `homebuddy.home.arpa`. On the host itself `https://finanz.localhost/`, `https://calendar.localhost/`, `https://voice.localhost/`, and `https://monitoring.localhost/` work without any DNS entry.
+`HOMEBUDDY_DOMAIN` is set in the root `.env` and defaults to `homebuddy.home.arpa`. On the host itself `https://finanz.localhost/`, `https://calendar.localhost/`, `https://voice.localhost/`, `https://auth.localhost/`, and `https://monitoring.localhost/` work without any DNS entry.
 
 Only Traefik publishes ports (80, which redirects, and 443). APIs, databases, Kafka, and the object storage have no host port; reach them inside their containers:
 
@@ -109,7 +110,7 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 ### Open homeBuddy from other devices
 
-1. **DNS.** Other devices must resolve the four host names to this computer. `up` prints the lines to add, for example `192.168.1.20 finanz.homebuddy.home.arpa calendar.homebuddy.home.arpa voice.homebuddy.home.arpa monitoring.homebuddy.home.arpa`. Add them to your router's DNS or run a local DNS server; not every router can add its own names. On a computer you can use the hosts file instead (`C:\Windows\System32\drivers\etc\hosts`, edited as administrator, or `/etc/hosts`). Give this computer a fixed address in the router so the entries stay right.
+1. **DNS.** Other devices must resolve the five host names to this computer. `up` prints the lines to add, for example `192.168.1.20 finanz.homebuddy.home.arpa calendar.homebuddy.home.arpa voice.homebuddy.home.arpa auth.homebuddy.home.arpa monitoring.homebuddy.home.arpa`. Add them to your router's DNS or run a local DNS server; not every router can add its own names. On a computer you can use the hosts file instead (`C:\Windows\System32\drivers\etc\hosts`, edited as administrator, or `/etc/hosts`). Give this computer a fixed address in the router so the entries stay right.
 2. **Windows firewall.** Set your home network to **Private** (Settings, Network & internet, the connection's properties), then run once in PowerShell as administrator:
 
    ```powershell
@@ -121,6 +122,17 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 4. To use homeBuddy on this computer only, set `HOMEBUDDY_BIND_ADDRESS=127.0.0.1` in the root `.env` and run `up` again.
 
 **Never forward ports 80 or 443 on your router, and never open this computer to inbound connections over IPv6.** homeBuddy is built for the home network. Traefik refuses source addresses outside private ranges, but behind Rancher Desktop it does not see real source addresses: every connection arrives from an internal address of Rancher Desktop (`192.168.127.1` for connections to this computer's network address). There that check cannot stop anyone, so the router and the Windows firewall are the only protection. For the same reason the per-client rate limits, including the stricter one for sign-in, are shared by all devices on such a host.
+
+### Sign in once
+
+`https://auth.<HOMEBUDDY_DOMAIN>/` is the place to sign in to homeBuddy. A product that uses it sends the browser there, and the browser comes straight back when it is signed in already. The products move to it one after another with their own updates; until then a product shows its own form.
+
+- **Before the update,** add `auth.<HOMEBUDDY_DOMAIN>` to the DNS of every other device, as described above. Without it a device cannot sign in to a product that has moved. `up` renews the server certificate with the same CA, so no device installs anything.
+- **How long it lasts.** A browser stays signed in until it has not been used for 30 days, and for at most 90 days.
+- **Signing out** in one product, or on the page above, applies to all products in that browser that already use this page. A product that still shows its own form is signed out separately. Products that are already open follow within 15 minutes. Other devices stay signed in. On a shared computer, sign out when you leave: one sign-in opens every product.
+- **Two groups of names.** The names under `.localhost` and those under `HOMEBUDDY_DOMAIN` have separate sign-ins.
+- **Password managers** have saved the password for the products' addresses and may not offer it at the new one. Look it up there once and save it again.
+- **Grafana** keeps its own administrator sign-in.
 
 ### Voice control
 

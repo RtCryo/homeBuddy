@@ -8,7 +8,7 @@ Status: the platform rollout is complete and verified end to end. authBuddy issu
 
 | Service | Repository | Owns | Consumes |
 |---|---|---|---|
-| authBuddy | `authBuddy/` | Accounts, credentials, signing keys, token issuance, JWKS | — |
+| authBuddy | `authBuddy/` | Accounts, credentials, sign-in pages, sign-in sessions, signing keys, token issuance, JWKS | — |
 | finanzBuddy | `finanzBuddy/` | Documents, transactions, categories, tags, rules; local user projection | authBuddy tokens and JWKS |
 | calendarBuddy | `calendarBuddy/` | Family members, appointments, recurrence; local account projection | authBuddy tokens and JWKS |
 | voiceBuddy | `voiceBuddy/` | Voice widget, voice settings, provider keys, usage | authBuddy tokens and JWKS; the products' MCP tools; OpenAI Realtime or Claude (Anthropic) |
@@ -27,6 +27,7 @@ home network ──80/443──► homebuddy-traefik            the only contain
                            │                                            ├─ /api/      ──► calendarbuddy-calendar-api
                            │                                            └─ /voice/    ──► voicebuddy-app
                            ├─ voice.<domain>      ──► voicebuddy-app   ──── /api/auth/ ──► auth (authBuddy)
+                           ├─ auth.<domain>       ──► authbuddy-ui     ──── /api/auth/ ──► auth (authBuddy)
                            └─ monitoring.<domain> ──► homebuddy-grafana
                                                        (each host also under .localhost)
 
@@ -93,9 +94,9 @@ The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/2
 `homebuddy-traefik` is the only entry point. It runs as UID 65532 without capabilities, takes its routes from [`traefik/`](../traefik/) through the file provider, and has no Docker socket, dashboard, or API.
 
 - **Entry points.** `web` (`:8080`, host port 80) only redirects to HTTPS; `websecure` (`:8443`, host port 443); `internal` (`:8082`, ping and metrics), which is not published and is reachable only over `homebuddy-traefik-metrics`. That network works both ways: Traefik can query Prometheus there, which is why the Prometheus administration and lifecycle APIs stay disabled. Host ports bind to `HOMEBUDDY_BIND_ADDRESS` (default `0.0.0.0`).
-- **Routes.** `finanz.`, `calendar.`, `voice.`, and `monitoring.` under `HOMEBUDDY_DOMAIN` (default `homebuddy.home.arpa`) and under `localhost`, to the two UIs, voiceBuddy, and Grafana. Nothing else is routed.
-- **Protection.** Allow-list of private source ranges, security headers (the microphone is allowed on the calendar hosts only), per-client request and concurrency limits, a stricter limit on `/api/auth/`, body limits (16 MiB for finanzBuddy, 1 MiB elsewhere), timeouts, and a JSON access log without headers. Two routes have no body limit in Traefik, because it would also collect their answers and delay the sound: `/voice/` on the calendar hosts, where `calendarbuddy-ui` (1 MiB) and `voicebuddy-app` limit the body, and `POST /api/settings/speech-sample` on the voice hosts, where `voicebuddy-app` does (256 KiB).
-- **TLS.** TLS 1.2 and 1.3 with forward-secret AEAD suites and strict SNI. The bootstrap creates a CA (EC P-256, 10 years, `pathlen:0`, name constraints for `HOMEBUDDY_DOMAIN` and `localhost`) and a server certificate (397 days, the eight host names). The certificate is renewed within 30 days of expiry or when the names change; the CA is replaced only when the domain leaves its constraints. Both live in `secrets/tls/` (ignored by Git). The server certificate and key are Compose file secrets of Traefik only; `ca.key` is never mounted.
+- **Routes.** `finanz.`, `calendar.`, `voice.`, `auth.`, and `monitoring.` under `HOMEBUDDY_DOMAIN` (default `homebuddy.home.arpa`) and under `localhost`, to the UIs of finanzBuddy and calendarBuddy, voiceBuddy, authBuddy's UI, and Grafana. Nothing else is routed.
+- **Protection.** Allow-list of private source ranges, security headers (the microphone is allowed on the calendar hosts only), per-client request and concurrency limits, a stricter limit on the two requests that carry a password, `/api/auth/login` and `/api/auth/register`, on every host (counted for each product's host; authBuddy's own limit covers all of them), body limits (16 MiB for finanzBuddy, 1 MiB elsewhere), timeouts, and a JSON access log without headers. Two routes have no body limit in Traefik, because it would also collect their answers and delay the sound: `/voice/` on the calendar hosts, where `calendarbuddy-ui` (1 MiB) and `voicebuddy-app` limit the body, and `POST /api/settings/speech-sample` on the voice hosts, where `voicebuddy-app` does (256 KiB).
+- **TLS.** TLS 1.2 and 1.3 with forward-secret AEAD suites and strict SNI. The bootstrap creates a CA (EC P-256, 10 years, `pathlen:0`, name constraints for `HOMEBUDDY_DOMAIN` and `localhost`) and a server certificate (397 days, the ten host names). The certificate is renewed within 30 days of expiry or when the names change; the CA is replaced only when the domain leaves its constraints. Both live in `secrets/tls/` (ignored by Git). The server certificate and key are Compose file secrets of Traefik only; `ca.key` is never mounted.
 - **Client addresses.** UIs take the client address from `X-Forwarded-For` of the edge. authBuddy trusts that header only from loopback and `172.16.0.0/12`, which is why the identity networks have fixed subnets in that range. Behind Rancher Desktop, every connection arrives from an internal address of Rancher Desktop (`192.168.127.1` for connections to the host's network address): the allow-list cannot tell clients apart there, and all per-client limits are shared. homeBuddy must never be exposed to the internet.
 
 ## Container hardening
@@ -199,9 +200,26 @@ Rollout order: authBuddy first, because the product services verify tokens again
 
 ## Identity contract (summary)
 
-- Issuer: authBuddy only. RS256 JWT with `kid`; claims `iss=homebuddy-auth`, `sub` = account UUID, `email`, `aud` = service names (`finanzbuddy`, `calendarbuddy`, `voicebuddy`), `iat`, `exp`.
+- Issuer: authBuddy only. RS256 JWT with `kid`; claims `iss=homebuddy-auth`, `sub` = account UUID, `email`, `aud` = service names (`finanzbuddy`, `calendarbuddy`, `voicebuddy`), `iat`, `exp`. Tokens of single sign-on live for 15 minutes.
 - Consumers verify via JWKS, refresh on unknown `kid`, require issuer and their own audience, and map `sub` to a local projection. No service other than authBuddy issues user tokens.
 - One account is one family; everyone signed in with it has full access in every product.
+
+## Signing in
+
+Normative rules: root capability `homebuddy-single-sign-on`, added by the change [`add-single-sign-on`](../openspec/changes/add-single-sign-on/proposal.md); its design holds the rationale. authBuddy's part is described in its own [architecture](../authBuddy/docs/ARCHITECTURE.md#single-sign-on).
+
+```
+product page ──no token──► auth.<base>/api/auth/authorize ──no session──► sign-in page
+     ▲                                  │ session
+     └── /auth/callback#code&state ◄────┘
+product page ──code, verifier──► /api/auth/token   on its own host ──► token (15 minutes, in memory) + renewal cookie
+             ──renewal cookie──► /api/auth/refresh on its own host ──► new token
+             ──renewal cookie──► /api/auth/logout  on its own host ──► the sign-in of this browser ends
+```
+
+- **One sign-in.** authBuddy keeps the sign-in of a browser in its database, for 30 days without use and at most 90 days. The session cookie stays on the auth host; each product host has a renewal cookie of its own, which scripts cannot read and which is sent only to `/api/auth/`. The hosts under `HOMEBUDDY_DOMAIN` and those under `localhost` are two separate groups.
+- **Signing out** in one product or at the auth host ends all of it, for the products that have moved. A token that was already issued works until it expires, at most 15 minutes later. Other devices stay signed in.
+- **Rollout.** Products move one at a time (`adopt-single-sign-on` in each repository). Until a product has moved, its own form gets a token that lives for 24 hours directly from `/api/auth/login`. authBuddy's change `remove-direct-sign-in` ends that after all three have moved.
 
 ## Host ports
 
