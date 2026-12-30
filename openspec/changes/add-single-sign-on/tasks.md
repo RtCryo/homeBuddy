@@ -9,17 +9,17 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 ## 2. Root workspace
 
 - [ ] 2.1 Add the network `authbuddy-identity` (`172.16.104.0/24`) and the names `auth.<HOMEBUDDY_DOMAIN>` and `auth.localhost` to `homebuddy.sh` and `homebuddy.ps1` in one commit, including the DNS line that `up` prints. Verify that the parity test passes in bash, PowerShell 5.1, and PowerShell 7, that a certificate with eight names is renewed by the same CA, and that a second `up` changes nothing.
-- [ ] 2.2 Verify with `docker compose config` that authBuddy's included Compose file receives `HOMEBUDDY_DOMAIN` from the root `.env`, with the default and with another value. If it does not, update design decision 8 before continuing.
+- [x] 2.2 Verify with `docker compose config` that authBuddy's included Compose file receives `HOMEBUDDY_DOMAIN` from the root `.env`, with the default and with another value. If it does not, update design decision 8 before continuing.
 - [ ] 2.3 Add the `auth.` routes to `authbuddy-ui` and apply the stricter limit to `/api/auth/login` and `/api/auth/register` on every host. Verify with `curl` that the auth hosts send the required security headers, that fast password requests get 429, that 30 renewals in one second do not, and that auth-service's metrics, health, and JWKS paths are not reachable through any host.
 - [ ] 2.4 Add `authbuddy-ui` to `docker-compose.build.yml`. Verify that `homebuddy up --build` starts it and that the hardening check passes with the new container.
-- [ ] 2.5 Update `docs/ARCHITECTURE.md` (topology, networks, edge, images, identity contract, sign-in flow) and `README.md` (DNS entry before the update, one sign-in, what signing out does, password managers). Verify that the document matches `docker compose config` and that every link resolves.
+- [x] 2.5 Update `docs/ARCHITECTURE.md` (topology, networks, edge, images, identity contract, sign-in flow) and `README.md` (DNS entry before the update, one sign-in, what signing out does, password managers). Verify that the document matches `docker compose config` and that every link resolves.
 
-- [ ] 2.6 Adapt authBuddy's Grafana dashboard: `authbuddy_tokens_issued_total` now counts every renewal, so show sign-ins, renewals by outcome, and ended sessions by reason in its place. Verify with test data that every panel shows values and that no panel presents renewals as sign-ins.
+- [x] 2.6 Adapt authBuddy's Grafana dashboard: `authbuddy_tokens_issued_total` now counts every renewal, so show sign-ins, renewals by outcome, and ended sessions by reason in its place. Verify with test data that every panel shows values and that no panel presents renewals as sign-ins.
 
 ## 3. authBuddy: `add-sign-in-service`
 
-- [ ] 3.1 Verify the endpoints: tests cover every scenario of `homebuddy-single-sign-on` for codes, renewal, duration (with a simulated clock), sign-out, origins, and parallel renewals, and `POST /auth/login` still works as before for products that have not moved.
-- [ ] 3.2 Verify the pages in the browser: sign in, create an account, wrong password, rate limit, authBuddy unavailable, and opening the auth host directly, at 360 px and 1440 px, by keyboard, and with an accessibility check that reports no violation. Verify that the palette's documented pairs meet WCAG 2.2 AA.
+- [x] 3.1 Verify the endpoints: tests cover every scenario of `homebuddy-single-sign-on` for codes, renewal, duration (with a simulated clock), sign-out, origins, and parallel renewals, and `POST /auth/login` still works as before for products that have not moved.
+- [x] 3.2 Verify the pages in the browser: sign in, create an account, wrong password, rate limit, authBuddy unavailable, and opening the auth host directly, at 360 px and 1440 px, by keyboard, and with an accessibility check that reports no violation. Verify that the palette's documented pairs meet WCAG 2.2 AA.
 - [ ] 3.3 Verify the container: `authbuddy-ui` joins only `homebuddy-edge` and `authbuddy-identity`, the release publishes its image, and the client address reaches authBuddy's rate limit.
 
 ## 4. Products: `adopt-single-sign-on`

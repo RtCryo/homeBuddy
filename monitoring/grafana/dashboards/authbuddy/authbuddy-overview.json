@@ -209,12 +209,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(authbuddy_tokens_issued_total[24h]))",
+          "expr": "sum(increase(authbuddy_signin_attempts_total{outcome=\"success\"}[24h]))",
           "legendFormat": "",
           "refId": "A"
         }
       ],
-      "title": "Tokens issued (24h)",
+      "title": "Sign-ins (24h)",
       "type": "stat"
     },
     {
@@ -582,13 +582,59 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(authbuddy_tokens_issued_total[5m]))",
-          "legendFormat": "tokens",
+          "expr": "sum by (outcome) (rate(authbuddy_renewals_total[5m]))",
+          "legendFormat": "{{outcome}}",
           "refId": "A"
         }
       ],
-      "title": "Tokens issued",
-      "type": "timeseries"
+      "title": "Renewals by outcome",
+      "type": "timeseries",
+      "description": "Products renew their token about every 15 minutes and on every page load. A renewal is not a sign-in."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no data",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (reason) (increase(authbuddy_sessions_ended_total[1h]))",
+          "legendFormat": "{{reason}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Ended sessions by reason (last hour)",
+      "type": "timeseries",
+      "description": "signed_out: a user signed out. replaced: somebody signed in again in the same browser. expired: 30 days without use, or 90 days in total."
     }
   ]
 }
