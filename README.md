@@ -175,7 +175,7 @@ docker system df -v | grep homebuddy_tempo-data
 
 - The messages above the last line come from Docker Compose or the failing step. `scripts/homebuddy.sh status` shows which container is unhealthy; `docker logs <container>` shows why.
 - `Network ... does not have the subnet ... and has ... containers attached` means a network from an earlier setup is still in use. Run `scripts/homebuddy.sh down`, then `up` again.
-- `Could not create the network ... with the subnet ...` means another Docker network uses the fixed range of an identity network (`172.16.101.0/24`, `172.16.102.0/24`, or `172.16.103.0/24`). Find it with `docker network ls` and `docker network inspect`, remove it, and run `up` again.
+- `Could not create the network ... with the subnet ...` means another Docker network uses the fixed range of an identity network (`172.16.101.0/24` to `172.16.104.0/24`). Find it with `docker network ls` and `docker network inspect`, remove it, and run `up` again.
 - `all predefined address pools have been fully subnetted` means Docker has no free address range for another network. Remove networks you no longer use (`docker network ls`, `docker network rm`), or enlarge `default-address-pools` in the engine configuration.
 
 ## Delivery and releases

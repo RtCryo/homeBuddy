@@ -58,10 +58,11 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 | Network | Internal | Created by | Members |
 |---|---|---|---|
 | `homebuddy-ingress` | no | Compose (root) | `homebuddy-traefik` |
-| `homebuddy-edge` | yes | bootstrap | `homebuddy-traefik`, `finanzbuddy-ui`, `calendarbuddy-ui`, `voicebuddy-app`, `homebuddy-grafana` |
+| `homebuddy-edge` | yes | bootstrap | `homebuddy-traefik`, `finanzbuddy-ui`, `calendarbuddy-ui`, `voicebuddy-app`, `authbuddy-ui`, `homebuddy-grafana` |
 | `finanzbuddy-identity` | yes | bootstrap | `finanzbuddy-api-gateway`, `finanzbuddy-ui`, `authbuddy-auth-service` (alias `auth`) |
 | `calendarbuddy-identity` | yes | bootstrap | `calendarbuddy-calendar-api`, `calendarbuddy-ui`, `authbuddy-auth-service` (alias `auth`) |
 | `voicebuddy-identity` | yes | bootstrap | `voicebuddy-app`, `authbuddy-auth-service` (alias `auth`) |
+| `authbuddy-identity` | yes | bootstrap | `authbuddy-ui`, `authbuddy-auth-service` (alias `auth`) |
 | `voicebuddy-embed` | yes | bootstrap | `voicebuddy-app`, `calendarbuddy-ui` |
 | `calendarbuddy-voice` | yes | bootstrap | `voicebuddy-app`, `calendarbuddy-calendar-api` |
 | `voicebuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `voicebuddy-app` |
@@ -79,7 +80,7 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 
 Networks that Compose creates carry the project prefix on the engine (for example `homebuddy_finanzbuddy-backend`). Only two networks have outbound access, each with one member: `homebuddy-ingress` (Traefik) and `voicebuddy-egress` (the relay). A UI never joins a backend network, so it cannot reach a database. A product API is reachable only from its own UI, over its identity network, from the central Prometheus and Alloy, over its metrics network, and, if it offers voice control, from voiceBuddy over `<service>-voice`. `homebuddy-volume-init` has no network.
 
-The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/24`, `calendarbuddy-identity` `172.16.102.0/24`, and `voicebuddy-identity` `172.16.103.0/24`, because authBuddy trusts forwarded client addresses only from `172.16.0.0/12`. The engine chooses the other subnets.
+The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/24`, `calendarbuddy-identity` `172.16.102.0/24`, `voicebuddy-identity` `172.16.103.0/24`, and `authbuddy-identity` `172.16.104.0/24`, because authBuddy trusts forwarded client addresses only from `172.16.0.0/12`. The engine chooses the other subnets.
 
 ## Bootstrap
 
@@ -183,6 +184,7 @@ operator: set <SERVICE>_VERSION in .env ──► scripts/homebuddy.sh up
 | Repository | Image (`ghcr.io/rtcryo/…`) | Version variable |
 |---|---|---|
 | authBuddy | `authbuddy-auth-service` | `AUTHBUDDY_VERSION` |
+| authBuddy | `authbuddy-ui` | `AUTHBUDDY_VERSION` |
 | finanzBuddy | `finanzbuddy-api-gateway` | `FINANZBUDDY_VERSION` |
 | finanzBuddy | `finanzbuddy-parser-service` | `FINANZBUDDY_VERSION` |
 | finanzBuddy | `finanzbuddy-ui` | `FINANZBUDDY_VERSION` |

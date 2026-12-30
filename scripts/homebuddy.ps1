@@ -687,6 +687,7 @@ function Invoke-Networks {
     Invoke-Network 'voicebuddy-metrics'
     Invoke-Network 'voicebuddy-embed'
     Invoke-Network 'calendarbuddy-voice'
+    Invoke-Network 'authbuddy-identity' '172.16.104.0/24'
 }
 
 # Invoke-PrepareSecrets: the signing key and the certificates, after the .env files exist.

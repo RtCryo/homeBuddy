@@ -35,7 +35,8 @@ program='
 def bootstrap_networks:
   ["homebuddy-edge", "finanzbuddy-identity", "calendarbuddy-identity",
    "authbuddy-metrics", "finanzbuddy-metrics", "calendarbuddy-metrics",
-   "voicebuddy-identity", "voicebuddy-metrics", "voicebuddy-embed", "calendarbuddy-voice"];
+   "voicebuddy-identity", "voicebuddy-metrics", "voicebuddy-embed", "calendarbuddy-voice",
+   "authbuddy-identity"];
 
 # The only container that may mount each private key.
 def key_owners:
