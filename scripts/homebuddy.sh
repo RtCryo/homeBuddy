@@ -552,6 +552,7 @@ ensure_networks() {
     ensure_network voicebuddy-metrics
     ensure_network voicebuddy-embed
     ensure_network calendarbuddy-voice
+    ensure_network authbuddy-identity 172.16.104.0/24
 }
 
 # prepare_secrets: the signing key and the certificates, after the .env files exist.
