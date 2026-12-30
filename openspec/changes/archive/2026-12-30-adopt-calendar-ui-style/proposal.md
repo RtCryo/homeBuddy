@@ -33,7 +33,7 @@ The per-service changes are created in their repositories as the first task of t
 | 2 | finanzBuddy | [`adopt-calendar-ui-style`](../../../../finanzBuddy/openspec/changes/archive/2026-12-30-adopt-calendar-ui-style/proposal.md) | Shell, controls, and all workspace pages in the shared style |
 | 2 | voiceBuddy | [`adopt-calendar-ui-style`](../../../../voiceBuddy/openspec/changes/archive/2026-12-30-adopt-calendar-ui-style/proposal.md) | Shell and settings pages in the shared style |
 
-authBuddy has no user interface today and needs no change. The pages that [`add-single-sign-on`](../../add-single-sign-on/proposal.md) adds to it follow the new reference from the start.
+authBuddy has no user interface today and needs no change. The pages that [`add-single-sign-on`](../2026-12-30-add-single-sign-on/proposal.md) adds to it follow the new reference from the start.
 
 **Rollout order:** calendarBuddy first, because the others link to its reference. Then finanzBuddy and voiceBuddy in any order, each on its own; voiceBuddy starts preferably after its change [`add-server-speech`](../../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/proposal.md) is merged, because that rewrites a section of the settings page. While only some products have moved, they merely look different.
 

@@ -52,3 +52,14 @@ voiceBuddy SHALL be the only service that forwards a user's token to another ser
 #### Scenario: Another service wants to forward a token
 - **WHEN** a product API would need to call another product on a user's behalf
 - **THEN** it does not forward the token, because that needs a new contract change
+
+### Requirement: User tokens are short-lived
+authBuddy SHALL issue user tokens that expire at most 15 minutes after they were issued, and only as defined by `homebuddy-single-sign-on`. Consuming services SHALL NOT extend the validity of a token.
+
+#### Scenario: Lifetime of a new token
+- **WHEN** a product obtains or renews a token
+- **THEN** its `exp` is at most 15 minutes after its `iat`
+
+#### Scenario: Token used after signing out
+- **WHEN** a token issued before the user signed out is presented 20 minutes after it was issued
+- **THEN** every consuming service rejects it with 401
