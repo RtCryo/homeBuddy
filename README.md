@@ -136,16 +136,16 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 ### Voice control
 
-The calendar pages have a voice button. Voice control needs an internet connection and runs in one of two modes, selected in the voice settings:
+The calendar pages have a voice button. Voice control needs an internet connection for the AI provider and runs in one of two modes, selected in the voice settings:
 
 | | All in one (OpenAI, default) | Composed (Claude) |
 |---|---|---|
 | Signs in with | API key of an OpenAI account with billing | Token of your own Claude subscription |
 | Costs | Billed by use | Uses the limits of the subscription; not billed per token |
-| Turns speech into text | OpenAI | Each device: the browser's recognition (default) or TinyASR |
+| Turns speech into text | OpenAI | The homeBuddy computer (Parakeet) |
 | Understands and answers | OpenAI | Claude |
-| Speaks | OpenAI | A voice of the device's browser |
-| Receives the audio | OpenAI | With the browser's recognition, possibly the manufacturer of the browser; with TinyASR, nobody. Never Anthropic or a homeBuddy container |
+| Speaks | OpenAI | The homeBuddy computer (Pokka) |
+| Receives the audio | OpenAI | Nobody outside your home: it passes through homeBuddy containers in memory only |
 | Receives the text and looked-up data | OpenAI | Anthropic |
 
 The steps below set up the all-in-one mode. For the composed mode, do steps 2 and 3, then follow "Composed mode with Claude".
@@ -159,12 +159,11 @@ The steps below set up the all-in-one mode. For the composed mode, do steps 2 an
 
 - **Personal use only.** The subscription is yours, and Anthropic's [terms](https://code.claude.com/docs/en/legal-and-compliance) do not allow using it on behalf of other people. Use this mode only on a server that is personal to you.
 - **Token.** On a computer with [Claude Code](https://code.claude.com/docs/en/setup), run `claude setup-token` and approve it in the browser. In the voice settings, select the composed mode, enter the token below the model, save it, run the test, and save the mode. The token is valid for one year; do not share or commit it.
-- **Recognition by the browser.** Each device needs a browser with speech recognition; the button says so if it is missing. Compatibility data lists Chrome, Edge, Safari, and Firefox from version 160. Only Chrome on one computer has been tried.
-- **Recognition on the device (TinyASR).** The audio stays on the device. Before its first conversation, each device loads about 35 MB from your server, once for each product. It knows English, Russian, Ukrainian, German, and French. If it cannot run on a device, the conversation does not start; the browser's recognition is never used instead. It has been tried with Russian and German on one computer. Say Russian times plainly ("19:30", "семь тридцать"): it writes forms such as "половина восьмого" wrongly.
-- **Language.** "Automatic" means the language of the browser. To speak another one, set the language under **Conversation**.
+- **Speech on the homeBuddy computer.** Devices only record and play, so any current browser will do, an older tablet included. The service `voicebuddy-speech` needs about 1.4 GiB of memory, up to six processor threads while someone talks, about 2 GB of disk for its image, and on x86 a processor with AVX2. While the computer is busy with something else, such as a game, it recognizes and speaks later, and a conversation that waits more than a few seconds ends with "The homeBuddy computer is too slow at the moment". See voiceBuddy's [speech service](voiceBuddy/docs/server-speech.md).
+- **Voice and language.** Under **Voice model**, choose the voice and its temperature, and listen to a sample. The service knows English, Russian, Ukrainian, German, and French. "Automatic" means the language of the browser; to speak another one, set the language under **Conversation**.
 - **Limits.** At most three conversations run at the same time. The amounts in the settings are what the API would charge; they still count against the daily limit. How Anthropic may use your conversations follows the privacy settings of your claude.ai account.
 
-**Privacy.** While a conversation runs, the data in the table above go to the selected provider, including the answers of the tools the assistant uses, such as appointment titles and family members' names. In the all-in-one mode the audio goes from the browser directly to OpenAI. In the composed mode the text passes through voiceBuddy, in memory only, and an online voice of the browser may send the answers to its maker. The button names the recipients and asks for agreement before the first conversation in each browser, and again when a setting adds a recipient. homeBuddy stores no audio and no transcript, and logs neither; voiceBuddy keeps only usage and cost. The API key or token is stored encrypted and never returned to a browser. finanzBuddy has no voice control, and its pages may not use the microphone.
+**Privacy.** While a conversation runs, the data in the table above go to the selected provider, including the answers of the tools the assistant uses, such as appointment titles and family members' names. In the all-in-one mode the audio goes from the browser directly to OpenAI. In the composed mode the audio and the text pass through homeBuddy containers, in memory only, and the audio never leaves your home. The button names the recipients and asks for agreement before the first conversation in each browser, and again when a setting adds a recipient. homeBuddy stores no audio and no transcript, and logs neither; voiceBuddy keeps only usage and cost. The API key or token is stored encrypted and never returned to a browser. finanzBuddy has no voice control, and its pages may not use the microphone.
 
 ### Logs, metrics, and traces
 

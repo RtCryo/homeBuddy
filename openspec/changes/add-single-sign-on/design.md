@@ -109,7 +109,7 @@ authBuddy's Compose file uses `${HOMEBUDDY_DOMAIN:-homebuddy.home.arpa}`. An inc
 - [Endless redirects when the exchange fails, for example with blocked cookies] → A failed callback shows an error with a button and never restarts by itself.
 - [A device without the new DNS entry can no longer sign in] → `up` prints the entry, the README names it as a step before the update, and the old forms work until a product has moved.
 - [Unsaved input is lost when a sign-in ends during editing] → As today. It happens less often because renewal does not interrupt the page.
-- [voiceBuddy has unfinished work on `add-server-speech`] → It changes the same requirement about networks. Whichever is archived second takes over the other's text; `openspec archive` refuses to drop a scenario but does not notice changed sentences, so the text is compared by hand.
+- [`add-server-speech` changed requirements that this change also modifies] → It is archived, and the deltas of `homebuddy-deployment` and `homebuddy-edge` hold its text. `openspec archive` refuses to drop a scenario but does not notice changed sentences, so the text is compared by hand again before archiving.
 
 ## Migration Plan
 

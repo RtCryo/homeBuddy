@@ -84,7 +84,9 @@ This restriction and every per-client limit act on the source address that Traef
 - **THEN** the UI and authBuddy see the address that Traefik received for the client, not `1.2.3.4`
 
 ### Requirement: HTTP traffic is limited and hardened
-Traefik SHALL apply to every route: response headers `Strict-Transport-Security` (at least one year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, geolocation, and payment, and disables the microphone except for the own origin of a product that embeds voice control according to `homebuddy-voice` (in this change only calendarBuddy); removal of `Server` and `X-Powered-By` response headers; a per-client rate limit; a limit on concurrent requests per client; a maximum request body size (16 MiB on finanzBuddy for statement uploads, 1 MiB elsewhere); and read, write, and idle timeouts that close slow or idle connections. Requests to `/api/auth/` on a product host SHALL have a stricter per-client rate limit than other paths. Traefik's access log SHALL be written to standard output as JSON and SHALL NOT contain the `Authorization`, `Cookie`, or `Set-Cookie` headers.
+Traefik SHALL apply to every route: response headers `Strict-Transport-Security` (at least one year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, geolocation, and payment, and disables the microphone except for the own origin of a product that embeds voice control according to `homebuddy-voice` (in this change only calendarBuddy); removal of `Server` and `X-Powered-By` response headers; a per-client rate limit; a limit on concurrent requests per client; a maximum request body size (16 MiB on finanzBuddy for statement uploads, 1 MiB elsewhere, except on the routes that carry sound); and read, write, and idle timeouts that close slow or idle connections. Requests to `/api/auth/` on a product host SHALL have a stricter per-client rate limit than other paths. Traefik's access log SHALL be written to standard output as JSON and SHALL NOT contain the `Authorization`, `Cookie`, or `Set-Cookie` headers.
+
+The routes that carry sound are `/voice/` on the hosts of a product that embeds voice control and the request for voiceBuddy's voice sample (`POST /api/settings/speech-sample`) on the voice hosts. There Traefik SHALL NOT limit the body, because its limit also holds back every answer until it is complete, and SHALL pass answers on as they arrive. Every other rule of this requirement SHALL apply to them. Instead, the product's proxy SHALL refuse a request body of more than 1 MiB, and voiceBuddy SHALL refuse a body above its own limit on every route that reads one, a limit that SHALL be at most 1 MiB. Both SHALL do so whether or not the request states its length.
 
 #### Scenario: Security headers
 - **WHEN** a browser loads any page through Traefik
@@ -109,6 +111,14 @@ Traefik SHALL apply to every route: response headers `Strict-Transport-Security`
 #### Scenario: Microphone permission
 - **WHEN** a browser loads a page from the calendar hosts and from the finanz, voice, and monitoring hosts
 - **THEN** only the calendar hosts' `Permissions-Policy` allows the microphone, for their own origin only
+
+#### Scenario: Oversized body on a route that carries sound
+- **WHEN** a client sends a body of 2 MiB to a path under `/voice/` on a calendar host, or asks for the voice sample on a voice host with such a body, with or without `Content-Length`
+- **THEN** it is refused with 413 by the product's proxy or by voiceBuddy, and nothing is processed
+
+#### Scenario: Answers with sound
+- **WHEN** voiceBuddy streams the sound of a long sentence or of the voice sample through Traefik
+- **THEN** the client receives the first sound while the rest is still being made
 
 ### Requirement: Traefik is observable without being exposed
 Traefik SHALL expose Prometheus metrics and a health endpoint only on an internal entry point that the central Prometheus reaches over the internal network `homebuddy-traefik-metrics`, whose only members are Traefik and Prometheus. Its container healthcheck SHALL use that health endpoint.

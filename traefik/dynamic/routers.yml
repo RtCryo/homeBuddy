@@ -59,6 +59,17 @@ http:
       service: calendarbuddy-ui
       tls: {}
 
+    # The sound of a conversation. Below the priority of the sign-in routes, which stay stricter.
+    calendarbuddy-voice:
+      entryPoints:
+        - websecure
+      rule: 'PathPrefix(`/voice/`) && (Host(`calendar.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`calendar.localhost`))'
+      priority: 150
+      middlewares:
+        - calendar-voice-edge
+      service: calendarbuddy-ui
+      tls: {}
+
     voicebuddy-auth:
       entryPoints:
         - websecure
@@ -97,6 +108,17 @@ http:
       middlewares:
         - edge-default
       service: authbuddy-ui
+      tls: {}
+
+    # The sample of a voice, the only sound on the settings host.
+    voicebuddy-sample:
+      entryPoints:
+        - websecure
+      rule: 'Method(`POST`) && Path(`/api/settings/speech-sample`) && (Host(`voice.{{ env "HOMEBUDDY_DOMAIN" }}`) || Host(`voice.localhost`))'
+      priority: 150
+      middlewares:
+        - voice-sample-edge
+      service: voicebuddy-app
       tls: {}
 
     grafana:

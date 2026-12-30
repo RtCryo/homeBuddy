@@ -93,6 +93,25 @@ http:
           - in-flight
           - body-1m
 
+    # The routes that carry sound have no body limit here: buffering would also collect every answer,
+    # so nothing would be heard until it is complete, and write a large one to a file. The product's
+    # proxy and voiceBuddy limit the bodies instead (root capability homebuddy-edge).
+    calendar-voice-edge:
+      chain:
+        middlewares:
+          - lan-only
+          - secure-headers-microphone
+          - rate-limit
+          - in-flight
+
+    voice-sample-edge:
+      chain:
+        middlewares:
+          - lan-only
+          - secure-headers
+          - rate-limit
+          - in-flight
+
     # finanzBuddy accepts statement uploads of up to 16 MiB.
     finanz-edge:
       chain:
