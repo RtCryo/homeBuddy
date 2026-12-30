@@ -35,9 +35,9 @@ The per-service changes are created in their repositories as the first task of t
 |---|---|---|---|
 | 1 | root | this change | `auth.` routes and certificate names, network `authbuddy-identity`, rate limits, documentation |
 | 1 | authBuddy | [`add-sign-in-service`](../../../authBuddy/openspec/changes/archive/2026-12-30-add-sign-in-service/proposal.md) | Sign-in sessions, authorization codes, renewal, sign-out, and the new container `authbuddy-ui` |
-| 2 | calendarBuddy | [`adopt-single-sign-on`](../../../calendarBuddy/openspec/changes/adopt-single-sign-on/proposal.md) | Sign-in through authBuddy, renewal, sign-out; own forms removed |
-| 2 | finanzBuddy | [`adopt-single-sign-on`](../../../finanzBuddy/openspec/changes/adopt-single-sign-on/proposal.md) | The same |
-| 2 | voiceBuddy | [`adopt-single-sign-on`](../../../voiceBuddy/openspec/changes/adopt-single-sign-on/proposal.md) | The same for the settings pages |
+| 2 | calendarBuddy | [`adopt-single-sign-on`](../../../calendarBuddy/openspec/changes/archive/2026-12-30-adopt-single-sign-on/proposal.md) | Sign-in through authBuddy, renewal, sign-out; own forms removed |
+| 2 | finanzBuddy | [`adopt-single-sign-on`](../../../finanzBuddy/openspec/changes/archive/2026-12-30-adopt-single-sign-on/proposal.md) | The same |
+| 2 | voiceBuddy | [`adopt-single-sign-on`](../../../voiceBuddy/openspec/changes/archive/2026-12-30-adopt-single-sign-on/proposal.md) | The same for the settings pages |
 | 3 | authBuddy | [`remove-direct-sign-in`](../../../authBuddy/openspec/changes/remove-direct-sign-in/proposal.md) | The old endpoints no longer return tokens |
 
 **Rollout order:** the root change and authBuddy go first and together. Then the three products follow in any order, each on its own; until a product has moved, its old form keeps working. authBuddy's last step comes after all of them.
@@ -57,5 +57,5 @@ The per-service changes are created in their repositories as the first task of t
 - **finanzBuddy, calendarBuddy:** the UI and its `nginx.conf`. APIs and databases do not change.
 - **voiceBuddy:** the settings pages and the server's forwarding to authBuddy. The embedding contract stays at version 1.
 - **Operator:** a DNS entry for `auth.<HOMEBUDDY_DOMAIN>` on every other device, and one more `homebuddy up`. The certificate authority stays the same, so no device installs anything.
-- **Coordination:** [`add-server-speech`](../archive/2026-12-30-add-server-speech/proposal.md) is archived; this change has taken over its text in the requirements that both change in `homebuddy-deployment` and `homebuddy-edge`. [`adopt-calendar-ui-style`](../adopt-calendar-ui-style/proposal.md) changes the same requirement about shared anatomy in `homebuddy-ui-family`. The change that is archived later takes over the text of the earlier one first.
+- **Coordination:** [`add-server-speech`](../archive/2026-12-30-add-server-speech/proposal.md) is archived; this change has taken over its text in the requirements that both change in `homebuddy-deployment` and `homebuddy-edge`. [`adopt-calendar-ui-style`](../archive/2026-12-30-adopt-calendar-ui-style/proposal.md) changes the same requirement about shared anatomy in `homebuddy-ui-family`. The change that is archived later takes over the text of the earlier one first.
 - **Users:** sign in once more after the update. Password managers have saved the password for the product hosts and may not offer it on the new host.
