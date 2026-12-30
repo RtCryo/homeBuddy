@@ -149,6 +149,8 @@ The calendar pages have a voice button. Voice control needs an internet connecti
 | Receives the audio | OpenAI | Nobody outside your home: it passes through homeBuddy containers in memory only |
 | Receives the text and looked-up data | OpenAI | Anthropic |
 
+**New appointments.** An appointment that you create by voice is first shown in a window with its title, date and time, participants, and, if it has them, repetition, location, and notes. The assistant asks whether this is right. It is saved when you say yes, press **Confirm**, or give **no answer for 15 seconds** of silence; the window counts the seconds down. So if you do nothing, it is saved. To stop that, press **Cancel** or Escape, or say no; to change something, say what is wrong, and the window shows the corrected appointment. In the composed mode, a lone "stop" or an unclear refusal usually ends the countdown, and then only **Confirm** or a yes saves it. Do not rely on this: a short word can be missed, for example in a noisy room, so press **Cancel** when it matters. Deletions, changes of a whole series, and removals of family members are never saved by voice or by time: they need a press on **Confirm**, and are discarded after 60 seconds.
+
 The steps below set up the all-in-one mode. For the composed mode, do steps 2 and 3, then follow "Composed mode with Claude".
 
 1. **Project and key.** In the OpenAI dashboard, create a project for homeBuddy, set a monthly spend limit for it, and create an API key in it. A restricted key also needs read access to models (`api.model.read`), which the key test uses, and access to the Realtime API. The limit at OpenAI is the one that holds: voiceBuddy's own daily limit relies on what browsers report.
