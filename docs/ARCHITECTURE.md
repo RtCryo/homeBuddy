@@ -200,13 +200,13 @@ Rollout order: authBuddy first, because the product services verify tokens again
 
 ## Identity contract (summary)
 
-- Issuer: authBuddy only. RS256 JWT with `kid`; claims `iss=homebuddy-auth`, `sub` = account UUID, `email`, `aud` = service names (`finanzbuddy`, `calendarbuddy`, `voicebuddy`), `iat`, `exp`. Tokens of single sign-on live for 15 minutes.
+- Issuer: authBuddy only. RS256 JWT with `kid`; claims `iss=homebuddy-auth`, `sub` = account UUID, `email`, `aud` = service names (`finanzbuddy`, `calendarbuddy`, `voicebuddy`), `iat`, `exp`. Tokens live for 15 minutes.
 - Consumers verify via JWKS, refresh on unknown `kid`, require issuer and their own audience, and map `sub` to a local projection. No service other than authBuddy issues user tokens.
 - One account is one family; everyone signed in with it has full access in every product.
 
 ## Signing in
 
-Normative rules: root capability `homebuddy-single-sign-on`, added by the change [`add-single-sign-on`](../openspec/changes/add-single-sign-on/proposal.md); its design holds the rationale. authBuddy's part is described in its own [architecture](../authBuddy/docs/ARCHITECTURE.md#single-sign-on).
+Normative rules: root capability `homebuddy-single-sign-on`, added by the change [`add-single-sign-on`](../openspec/changes/archive/2026-12-30-add-single-sign-on/proposal.md); its design holds the rationale. authBuddy's part is described in its own [architecture](../authBuddy/docs/ARCHITECTURE.md#single-sign-on).
 
 ```
 product page ──no token──► auth.<base>/api/auth/authorize ──no session──► sign-in page
@@ -218,8 +218,8 @@ product page ──code, verifier──► /api/auth/token   on its own host ─
 ```
 
 - **One sign-in.** authBuddy keeps the sign-in of a browser in its database, for 30 days without use and at most 90 days. The session cookie stays on the auth host; each product host has a renewal cookie of its own, which scripts cannot read and which is sent only to `/api/auth/`. The hosts under `HOMEBUDDY_DOMAIN` and those under `localhost` are two separate groups.
-- **Signing out** in one product or at the auth host ends all of it, for the products that have moved. A token that was already issued works until it expires, at most 15 minutes later. Other devices stay signed in.
-- **Rollout.** Products move one at a time (`adopt-single-sign-on` in each repository). Until a product has moved, its own form gets a token that lives for 24 hours directly from `/api/auth/login`. authBuddy's change `remove-direct-sign-in` ends that after all three have moved.
+- **Signing out** in one product or at the auth host ends all of it. A token that was already issued works until it expires, at most 15 minutes later. Other devices stay signed in.
+- **Passwords** are accepted from the auth host's own pages only, and no endpoint returns a token for one. authBuddy 3.0.0 therefore needs version 3.0.0 or later of every product; to set a product back, set authBuddy back to 2.2.0 first.
 
 ## Host ports
 

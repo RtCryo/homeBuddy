@@ -88,7 +88,7 @@ A later change that adds password changes must end the account's sessions.
 
 Serving the pages from auth-service would save a container of a few megabytes, but auth-service would have to join `homebuddy-edge`. Then Traefik, Grafana, and every UI could reach all of its endpoints, including metrics.
 
-The pages follow the calendarBuddy anatomy, the shared reference since [`adopt-calendar-ui-style`](../archive/2026-12-30-adopt-calendar-ui-style/design.md), with the neutral palette slate `#475569`, because they belong to no product. They name the product the user came from. Opened directly while signed in, the auth host shows links to the products and a sign-out button.
+The pages follow the calendarBuddy anatomy, the shared reference since [`adopt-calendar-ui-style`](../2026-12-30-adopt-calendar-ui-style/design.md), with the neutral palette slate `#475569`, because they belong to no product. They name the product the user came from. Opened directly while signed in, the auth host shows links to the products and a sign-out button.
 
 ### 7. The strict rate limit covers password requests only
 

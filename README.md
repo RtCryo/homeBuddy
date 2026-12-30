@@ -125,11 +125,12 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 ### Sign in once
 
-`https://auth.<HOMEBUDDY_DOMAIN>/` is the place to sign in to homeBuddy. A product that uses it sends the browser there, and the browser comes straight back when it is signed in already. The products move to it one after another with their own updates; until then a product shows its own form.
+`https://auth.<HOMEBUDDY_DOMAIN>/` is the only place to sign in to homeBuddy. Every product sends the browser there, and the browser comes straight back when it is signed in already.
 
-- **Before the update,** add `auth.<HOMEBUDDY_DOMAIN>` to the DNS of every other device, as described above. Without it a device cannot sign in to a product that has moved. `up` renews the server certificate with the same CA, so no device installs anything.
+- **Before updating from a version without this page,** add `auth.<HOMEBUDDY_DOMAIN>` to the DNS of every other device, as described above. Without it a device cannot sign in. `up` renews the server certificate with the same CA, so no device installs anything.
 - **How long it lasts.** A browser stays signed in until it has not been used for 30 days, and for at most 90 days.
-- **Signing out** in one product, or on the page above, applies to all products in that browser that already use this page. A product that still shows its own form is signed out separately. Products that are already open follow within 15 minutes. Other devices stay signed in. On a shared computer, sign out when you leave: one sign-in opens every product.
+- **Signing out** in one product, or on the page above, applies to all products in that browser. Products that are already open follow within 15 minutes. Other devices stay signed in. On a shared computer, sign out when you leave: one sign-in opens every product.
+- **Versions.** authBuddy 3.0.0 works only with version 3.0.0 or later of finanzBuddy, calendarBuddy, and voiceBuddy. To set a product back to an earlier version, set authBuddy back to 2.2.0 first.
 - **Two groups of names.** The names under `.localhost` and those under `HOMEBUDDY_DOMAIN` have separate sign-ins.
 - **Password managers** have saved the password for the products' addresses and may not offer it at the new one. Look it up there once and save it again.
 - **Grafana** keeps its own administrator sign-in.
