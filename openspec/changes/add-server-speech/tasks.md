@@ -12,7 +12,7 @@ Root tasks only coordinate and verify. The implementation is in [voiceBuddy's ta
 
 - [ ] 2.1 Track voiceBuddy's change `add-server-speech` until it is archived and released. Verify that both released images exist.
 
-- [ ] 2.2 Before that release, have voiceBuddy limit a piece of sound to 8 kB (design.md, Risks). Verify that pieces of the largest size leave no temporary file in `calendarbuddy-ui`.
+- [x] 2.2 Before that release, have voiceBuddy limit a piece of sound to 8 kB (design.md, Risks). Verify that pieces of the largest size leave no temporary file in `calendarbuddy-ui`.
 
 ## 3. Verification in the central stack
 
