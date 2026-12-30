@@ -1,6 +1,6 @@
 # Tasks
 
-Root tasks only coordinate and verify. The implementation is in [voiceBuddy's tasks](../../../voiceBuddy/openspec/changes/add-server-speech/tasks.md).
+Root tasks only coordinate and verify. The implementation is in [voiceBuddy's tasks](../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/tasks.md).
 
 ## 1. Contract
 

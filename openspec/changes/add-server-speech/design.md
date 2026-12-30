@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the motivation. The technical design and the measurements are in the [voiceBuddy change](../../../voiceBuddy/openspec/changes/add-server-speech/design.md). This document holds only what concerns the services together.
+See proposal.md for the motivation. The technical design and the measurements are in the [voiceBuddy change](../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/design.md). This document holds only what concerns the services together.
 
 ## Goals / Non-Goals
 
