@@ -43,3 +43,8 @@ services:
     image: voicebuddy-app:dev
     build:
       context: ./voiceBuddy
+
+  voicebuddy-speech:
+    image: voicebuddy-speech:dev
+    build:
+      context: ./voiceBuddy/speech
