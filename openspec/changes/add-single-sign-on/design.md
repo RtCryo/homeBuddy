@@ -104,6 +104,7 @@ authBuddy's Compose file uses `${HOMEBUDDY_DOMAIN:-homebuddy.home.arpa}`. An inc
 
 - [authBuddy becomes necessary for using products, not just for signing in] → An open page works until its token expires and then keeps trying without losing the page. A reload needs authBuddy. Accepted, because everything runs on one machine.
 - [A renewal cookie copied from a device works until the session ends] → `HttpOnly`, one product, one path, hashes in the database, and sign-out ends it.
+- [Another host under `HOMEBUDDY_DOMAIN` can plant a renewal cookie in a browser that has none, so the user works in somebody else's account without noticing] → Accepted by the owner on 2026-12-30. It takes control of a host in the home domain, which holds only homeBuddy's own hosts and is reachable only at home, and it reveals none of the user's stored data. Only a `__Host-` cookie prevents it, and that needs `Path=/`, which would send the cookie with every request to the product instead of `/api/auth/` only.
 - [A shared computer now opens every product after one sign-in] → Intended. Sign-out ends all of them; the README says so.
 - [Endless redirects when the exchange fails, for example with blocked cookies] → A failed callback shows an error with a button and never restarts by itself.
 - [A device without the new DNS entry can no longer sign in] → `up` prints the entry, the README names it as a step before the update, and the old forms work until a product has moved.
