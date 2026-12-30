@@ -34,7 +34,7 @@ The per-service changes are created in their repositories as the first task of t
 | Order | Repository | Change | Delivers |
 |---|---|---|---|
 | 1 | root | this change | `auth.` routes and certificate names, network `authbuddy-identity`, rate limits, documentation |
-| 1 | authBuddy | [`add-sign-in-service`](../../../authBuddy/openspec/changes/add-sign-in-service/proposal.md) | Sign-in sessions, authorization codes, renewal, sign-out, and the new container `authbuddy-ui` |
+| 1 | authBuddy | [`add-sign-in-service`](../../../authBuddy/openspec/changes/archive/2026-12-30-add-sign-in-service/proposal.md) | Sign-in sessions, authorization codes, renewal, sign-out, and the new container `authbuddy-ui` |
 | 2 | calendarBuddy | [`adopt-single-sign-on`](../../../calendarBuddy/openspec/changes/adopt-single-sign-on/proposal.md) | Sign-in through authBuddy, renewal, sign-out; own forms removed |
 | 2 | finanzBuddy | [`adopt-single-sign-on`](../../../finanzBuddy/openspec/changes/adopt-single-sign-on/proposal.md) | The same |
 | 2 | voiceBuddy | [`adopt-single-sign-on`](../../../voiceBuddy/openspec/changes/adopt-single-sign-on/proposal.md) | The same for the settings pages |
