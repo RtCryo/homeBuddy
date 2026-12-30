@@ -14,6 +14,11 @@ services:
     build:
       context: ./authBuddy/auth-service
 
+  authbuddy-ui:
+    image: authbuddy-ui:dev
+    build:
+      context: ./authBuddy/ui
+
   finanzbuddy-api-gateway:
     image: finanzbuddy-api-gateway:dev
     build:

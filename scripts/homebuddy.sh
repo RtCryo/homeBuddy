@@ -360,10 +360,10 @@ valid_domain() {
     [[ "$1" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]
 }
 
-# expected_names DOMAIN: the eight host names that Traefik serves, one per line.
+# expected_names DOMAIN: the ten host names that Traefik serves, one per line.
 expected_names() {
     local domain="$1" host suffix
-    for host in finanz calendar voice monitoring; do
+    for host in finanz calendar voice auth monitoring; do
         for suffix in "$domain" localhost; do
             printf '%s.%s\n' "$host" "$suffix"
         done
@@ -407,7 +407,7 @@ ca_permits() {
 }
 
 # server_matches DOMAIN CERT_FILE: true when the certificate is valid for at least 30 more
-# days and its DNS names are exactly the eight expected names.
+# days and its DNS names are exactly the ten expected names.
 server_matches() {
     local domain="$1" cert="$2" script output actual
     script="${template_inspect_server/@CERT@/$(cat "$cert")}"
@@ -447,7 +447,7 @@ ensure_tls() {
         echo "= TLS: certificates are up to date"
     else
         [ -f "$dir/server.crt" ] && had_server=1
-        for host in finanz calendar voice monitoring; do
+        for host in finanz calendar voice auth monitoring; do
             for suffix in "$domain" localhost; do
                 san_list+="DNS:$host.$suffix,"
             done
@@ -552,6 +552,7 @@ ensure_networks() {
     ensure_network voicebuddy-metrics
     ensure_network voicebuddy-embed
     ensure_network calendarbuddy-voice
+    ensure_network authbuddy-identity 172.16.104.0/24
 }
 
 # prepare_secrets: the signing key and the certificates, after the .env files exist.
@@ -630,6 +631,7 @@ print_addresses() {
     printf '  %-14s https://%s.%s/\n' finanzBuddy "finanz" "$domain"
     printf '  %-14s https://%s.%s/\n' calendarBuddy "calendar" "$domain"
     printf '  %-14s https://%s.%s/\n' voiceBuddy "voice" "$domain"
+    printf '  %-14s https://%s.%s/\n' authBuddy "auth" "$domain"
     printf '  %-14s https://%s.%s/\n' monitoring "monitoring" "$domain"
 }
 
@@ -652,7 +654,7 @@ print_summary() {
         addresses="<address>"
     fi
     while IFS= read -r address; do
-        printf '  %s finanz.%s calendar.%s voice.%s monitoring.%s\n' "$address" "$domain" "$domain" "$domain" "$domain"
+        printf '  %s finanz.%s calendar.%s voice.%s auth.%s monitoring.%s\n' "$address" "$domain" "$domain" "$domain" "$domain" "$domain"
     done <<< "$addresses"
     if is_windows; then
         echo
