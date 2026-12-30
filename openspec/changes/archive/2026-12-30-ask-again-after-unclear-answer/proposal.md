@@ -23,6 +23,6 @@ None.
 
 ## Impact
 
-- **voiceBuddy:** [`ask-again-after-unclear-answer`](../../../voiceBuddy/openspec/changes/archive/2026-12-30-ask-again-after-unclear-answer/proposal.md), released as 3.1.0.
+- **voiceBuddy:** [`ask-again-after-unclear-answer`](../../../../voiceBuddy/openspec/changes/archive/2026-12-30-ask-again-after-unclear-answer/proposal.md), released as 3.1.0; 3.1.1 corrects the echo filter.
 - **calendarBuddy, finanzBuddy, authBuddy:** no change. The declaration of a review and the embedding contract stay the same, so voiceBuddy can be released and rolled back to 3.0.0 alone.
 - **Root:** the voice section of `README.md` and `docs/ARCHITECTURE.md`.

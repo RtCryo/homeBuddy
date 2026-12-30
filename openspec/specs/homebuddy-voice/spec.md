@@ -277,15 +277,15 @@ When the model requests a reviewed tool, voiceBuddy SHALL NOT run it. It SHALL o
 The window SHALL close, and the action SHALL run exactly as previewed and exactly once, as soon as one of these happens:
 - the user says that it is right;
 - the user presses **Confirm**;
-- 15 seconds pass without an answer. The time SHALL count only while neither the user nor the assistant speaks and no action runs, and SHALL start again from 15 seconds after each interruption. Speech that has begun SHALL stop the time at once, before its words are recognized. The window SHALL show the remaining time.
+- 15 seconds pass in which nothing is noticed from the user. The time SHALL count only while neither the user nor the assistant speaks and no action runs, and SHALL start again from 15 seconds after each interruption. Speech that has begun SHALL stop the time at once, before its words are recognized. The window SHALL show the remaining time.
 
 The assistant SHALL then say that the record was saved, or why it was not; once the daily limit is reached, the element SHALL show this as text instead. **Cancel**, the Escape key, or a spoken refusal SHALL close the window without storing anything. After a spoken correction, the window SHALL show the corrected record, and the earlier version SHALL NOT be stored.
 
-voiceBuddy SHALL enforce itself that the model can confirm only a review, and only after something that voiceBuddy takes for the user's speech has begun since the window opened. It SHALL NOT take the assistant's own voice in the microphone for it where it can tell the two apart. While the window is open, no other action that changes data SHALL run. If a reviewed and a critical action are requested together, the rules for critical actions SHALL apply to the whole window.
+voiceBuddy SHALL enforce itself that the model can confirm only a review, and only after something that voiceBuddy takes for the user's speech has begun since the window opened. It SHALL NOT take the assistant's own voice in the microphone for it where it can tell the two apart. In the composed mode the words SHALL also clearly agree, with a word that the assistant has not just said. While the window is open, no other action that changes data SHALL run. If a reviewed and a critical action are requested together, the rules for critical actions SHALL apply to the whole window.
 
-A refusal or stop that voiceBuddy notices SHALL NOT be overruled by time. In the composed mode, once it recognizes a lone stop word while the window is open, or drops speech about it that may refuse it, time SHALL no longer store the record of this window: the window SHALL stay open and ask for a press, a press or a later spoken yes SHALL still store it, and a spoken refusal or **Cancel** SHALL still discard it. Speech that is recognized as no text, or as other words, goes unnoticed; the countdown then starts again and stores the record. In the all-in-one mode, where the widget has no words, only the assistant's instructions tell it to take a lone stop word or a hesitation as a refusal.
+Once voiceBuddy notices anything from the user while the window is open, time SHALL NOT store the record of this window: it waits for a spoken agreement or **Confirm**, and a spoken refusal or **Cancel** discards it. When what was noticed could not be understood, the assistant SHALL ask once for this window, briefly and in the language of the conversation, whether to save, except after the daily limit; a lone stop word is not asked about. A corrected record is a new window with its own time. Speech that is too quiet or too short to be noticed still goes unnoticed. In the all-in-one mode the widget has no words, so only the assistant asks, and only its instructions tell it what counts as agreement.
 
-When the daily limit is reached while the window is open, no further answer SHALL be asked of the assistant: a press or the countdown SHALL still decide, **Cancel** SHALL still discard, and the conversation SHALL end after the decision with the result shown as text. Once the user has said something about the review after the limit, only a press SHALL store the record.
+When the daily limit is reached while the window is open, no further answer SHALL be asked of the assistant: a press or the countdown SHALL still decide, **Cancel** SHALL still discard, and the conversation SHALL end after the decision with the result shown as text. Once anything is noticed from the user, only a press SHALL store the record after the limit.
 
 When the user says that nothing more is needed, or the daily limit is reached, while the window is open, the conversation SHALL end only after the window is decided. Every other end of the conversation SHALL discard the action, and the element SHALL say that nothing was saved.
 
@@ -311,7 +311,19 @@ When the user says that nothing more is needed, or the daily limit is reached, w
 
 #### Scenario: Lone stop
 - **WHEN** in the composed mode the user says only "stop" while the window is open, and it is recognized as this word
-- **THEN** the countdown ends, nothing is stored by time, and only a press or a later spoken yes stores the appointment
+- **THEN** nothing is stored by time, and only a press or a later spoken yes stores the appointment, without a further question
+
+#### Scenario: Answer not understood
+- **WHEN** the user says a short word while the window is open, and it is recognized as nothing
+- **THEN** nothing is stored by time, and the assistant asks once whether to save
+
+#### Scenario: No answer to the question
+- **WHEN** the assistant has asked whether to save and nobody answers
+- **THEN** the window stays open and does not store the appointment, and the assistant does not ask again
+
+#### Scenario: Assistant hears itself
+- **WHEN** in the composed mode the microphone picks up the assistant's question and nobody speaks
+- **THEN** the assistant's words do not confirm the appointment
 
 #### Scenario: Daily limit while the window is open
 - **WHEN** the daily limit is reached while the window is open and the user says nothing
