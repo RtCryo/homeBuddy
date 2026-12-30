@@ -28,7 +28,7 @@ None.
 
 ## Impact
 
-- **voiceBuddy:** the whole implementation, in [`add-server-speech`](../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/proposal.md).
+- **voiceBuddy:** the whole implementation, in [`add-server-speech`](../../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/proposal.md).
 - **calendarBuddy, authBuddy, finanzBuddy:** no change. The embedding contract stays at version 1; ports and addresses stay the same.
 - **Host:** up to six processor threads while someone talks, about 1.1 GiB more memory, and an image of about 1 GB.
 - **Root:** two routes of Traefik, the speech service in `docker-compose.build.yml`, the networks, containers, edge, and voice section of `docs/ARCHITECTURE.md`, and `README.md`.

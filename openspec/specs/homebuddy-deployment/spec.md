@@ -25,7 +25,7 @@ No homeBuddy container SHALL join the implicit Compose `default` network or a ne
 - `homebuddy-edge`: Traefik, every product UI, voiceBuddy, and the central Grafana. Over this network Traefik SHALL reach only those members. Its one other peer is the central Prometheus on the root network `homebuddy-traefik-metrics`, which the capability `homebuddy-edge` uses for scraping Traefik's metrics. Because a shared network is open in both directions, Traefik can also query Prometheus there; the central Prometheus SHALL therefore keep its administration and lifecycle APIs disabled.
 - `<service>-identity` for each product (`finanzbuddy-identity`, `calendarbuddy-identity`): that product's API, that product's UI, and authBuddy, which SHALL be reachable on every identity network as `auth`, so the JWKS URI and the UI's `/api/auth/` upstream are the same for every product. voiceBuddy has `voicebuddy-identity` with the same rules.
 - `<service>-metrics` for each service, as defined by `homebuddy-monitoring`.
-- `<service>-backend` for each service: that service's components except its UI, including its database and, for finanzBuddy, Kafka, the object storage, and the Kafka exporter. A UI SHALL NOT join any `<service>-backend` network. The one exception is voiceBuddy, whose single container serves both its UI and its API: it joins `voicebuddy-backend`, whose only other member is its egress relay.
+- `<service>-backend` for each service: that service's components except its UI, including its database and, for finanzBuddy, Kafka, the object storage, and the Kafka exporter. A UI SHALL NOT join any `<service>-backend` network. The one exception is voiceBuddy, whose application container serves both its UI and its API: it joins `voicebuddy-backend`, whose only other members are its egress relay and its speech service.
 - `voicebuddy-embed`: voiceBuddy and the UI of every product that embeds voice control. A product UI SHALL reach voiceBuddy only over this network.
 - `<service>-voice` for each product that voice control can operate (in this change `calendarbuddy-voice`): that product's API and voiceBuddy, which uses it only for the MCP endpoint defined by `homebuddy-voice`.
 - `voicebuddy-egress` (not internal): only voiceBuddy's egress relay, as defined by `homebuddy-container-hardening`.
@@ -75,4 +75,8 @@ A product API SHALL NOT be reachable from another product's containers, except f
 
 #### Scenario: voiceBuddy cannot reach anything else
 - **WHEN** a process in voiceBuddy connects to `finanzbuddy-api-gateway`, which has no voice control yet, or to any product database
+- **THEN** the name does not resolve and the connection fails
+
+#### Scenario: Only voiceBuddy reaches the speech service
+- **WHEN** a process in Traefik, a product UI, or a product API connects to `voicebuddy-speech`
 - **THEN** the name does not resolve and the connection fails

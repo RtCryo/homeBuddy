@@ -36,6 +36,7 @@ voicebuddy-app ──────────────JWKS (cached)──► 
 voicebuddy-app ──MCP──► calendarbuddy-calendar-api:8080/mcp                     over calendarbuddy-voice
 voicebuddy-app ──► voicebuddy-egress:8443 ──► api.openai.com:443                over voicebuddy-backend
 voicebuddy-app ──► voicebuddy-egress:8444 ──► api.anthropic.com:443             over voicebuddy-backend
+voicebuddy-app ──sound, text──► voicebuddy-speech:8080 (recognizes and speaks) over voicebuddy-backend
 browser ◄──WebRTC audio and events──► OpenAI (not through homeBuddy)
 browser ───HTTPS───► api.open-meteo.com, geocoding-api.open-meteo.com (calendarBuddy weather, not through homeBuddy)
 
@@ -64,7 +65,7 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 | `voicebuddy-embed` | yes | bootstrap | `voicebuddy-app`, `calendarbuddy-ui` |
 | `calendarbuddy-voice` | yes | bootstrap | `voicebuddy-app`, `calendarbuddy-calendar-api` |
 | `voicebuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `voicebuddy-app` |
-| `voicebuddy-backend` | yes | Compose (voiceBuddy) | `voicebuddy-app`, `voicebuddy-egress` |
+| `voicebuddy-backend` | yes | Compose (voiceBuddy) | `voicebuddy-app`, `voicebuddy-egress`, `voicebuddy-speech` |
 | `voicebuddy-egress` | **no** | Compose (voiceBuddy) | `voicebuddy-egress` |
 | `authbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `authbuddy-auth-service` |
 | `finanzbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `finanzbuddy-kafka-exporter` |
@@ -151,12 +152,13 @@ The root compose also runs the only trace store (`homebuddy-tempo`) of a host; A
 
 ## Voice control
 
-Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale. The second provider, Claude, is added by the change [`add-claude-voice-provider`](../openspec/changes/archive/2026-12-28-add-claude-voice-provider/proposal.md).
+Normative rules: root capability `homebuddy-voice`, added by the change [`add-homebuddy-voice`](../openspec/changes/archive/2026-12-28-add-homebuddy-voice/proposal.md); its design holds the rationale. The second provider, Claude, is added by the change [`add-claude-voice-provider`](../openspec/changes/archive/2026-12-28-add-claude-voice-provider/proposal.md), and speech on the homeBuddy computer by [`add-server-speech`](../openspec/changes/archive/2026-12-30-add-server-speech/proposal.md).
 
 - **Conversation.** A signed-in product page loads voiceBuddy's widget through its own `/voice/` proxy. `voicebuddy-app` checks the token and the limit and opens a session with the selected provider. The API key or subscription token never reaches a browser.
   - **All in one.** OpenAI hears and speaks itself; audio flows between the browser and OpenAI.
-  - **Composed.** Each device turns speech into text and reads the answers aloud with a voice of its browser; Claude works with the text. `voicebuddy-app` runs one Claude Code process per conversation, at most three, with the owner's own subscription. The text passes through `voicebuddy-app` in memory only.
-- **Recognition.** In the composed mode it is the browser's own (its manufacturer may receive the audio) or TinyASR, which runs in the browser. `voicebuddy-app` serves its engine and models under `/voice/asr/`, so they reach a product through its own proxy, and no audio leaves the device. Added with the modes by the change [`add-composed-voice-mode`](../openspec/changes/archive/2026-12-29-add-composed-voice-mode/proposal.md).
+  - **Composed.** homeBuddy turns speech into text and speaks the answers; Claude works with the text. `voicebuddy-app` runs one Claude Code process per conversation, at most three, with the owner's own subscription. The modes were added by the change [`add-composed-voice-mode`](../openspec/changes/archive/2026-12-29-add-composed-voice-mode/proposal.md).
+- **Speech.** In the composed mode devices only record and play. `voicebuddy-speech` recognizes (Parakeet) and speaks (Pokka) for English, Russian, Ukrainian, German, and French, on the computer's processor. It is a component of voiceBuddy without a volume or a published port, only `voicebuddy-app` calls it, and it has no account and no provider key. Its only network is the internal `voicebuddy-backend`: it has no route to the internet, though it shares that network with the egress relay and could so reach the relay's two provider hosts. If it fails or is too slow, the conversation ends or is refused with a message; nothing takes over, and the all-in-one mode keeps working. See voiceBuddy's [speech service](../voiceBuddy/docs/server-speech.md).
+- **Sound.** In the composed mode the sound passes through the product's `/voice/` proxy, `voicebuddy-app`, and `voicebuddy-speech`, in memory only and only during a conversation. The microphone travels as short requests of at most 8,000 bytes, which a product's nginx keeps in memory, and the answers as a stream that neither Traefik nor the proxy collects. Text passes through `voicebuddy-app` in memory only. Nothing of either is stored or logged. `voicebuddy-app` and `voicebuddy-speech` write no core dumps and ask for no swap; where the Docker host has no swap accounting, as with Rancher Desktop here, the swap limit has no effect.
 - **Actions.** Each product offers its actions as MCP tools on `/mcp` of its API, reachable over `<service>-voice` with the user's token and not routed by Traefik or a UI proxy. voiceBuddy is the only client. Its product list comes from its Compose file, not from the settings.
 - **Confirmation.** Deletions, series changes, and member removal are previewed and run only after a press in the widget's window. voiceBuddy enforces this itself.
 - **Egress.** `voicebuddy-egress` is a TCP relay with two fixed destinations: port 8443 to `api.openai.com:443` and port 8444 to `api.anthropic.com:443`. It refuses a TLS connection that names another server, and `voicebuddy-app` validates the provider's certificate through it.
@@ -187,6 +189,7 @@ operator: set <SERVICE>_VERSION in .env ──► scripts/homebuddy.sh up
 | calendarBuddy | `calendarbuddy-calendar-api` | `CALENDARBUDDY_VERSION` |
 | calendarBuddy | `calendarbuddy-ui` | `CALENDARBUDDY_VERSION` |
 | voiceBuddy | `voicebuddy-app` | `VOICEBUDDY_VERSION` |
+| voiceBuddy | `voicebuddy-speech` | `VOICEBUDDY_VERSION` |
 
 Images are `linux/amd64`, tagged `X.Y.Z` and `X.Y` (the latter moves to the newest patch of a minor version; deployments pin `X.Y.Z`), and the packages are public. The service Compose files reference them by `image:` with the version variable and do not build; the root build mode builds from source and tags the result `<service>-<component>:dev`. The root stack (Traefik, Prometheus, Grafana, Loki, Alloy, Tempo, the socket proxy) uses upstream images and has no version variable. A new service adds its images and variable to this table and its components to `docker-compose.build.yml` in its umbrella change.
 

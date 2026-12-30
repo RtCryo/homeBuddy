@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the motivation. The technical design and the measurements are in the [voiceBuddy change](../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/design.md). This document holds only what concerns the services together.
+See proposal.md for the motivation. The technical design and the measurements are in the [voiceBuddy change](../../../../voiceBuddy/openspec/changes/archive/2026-12-30-add-server-speech/design.md). This document holds only what concerns the services together.
 
 ## Goals / Non-Goals
 
@@ -50,3 +50,24 @@ Taken on 2026-12-30 in the local stack, with the rules of this change and voiceB
 | Answer with 54 s of sound, read 20 s late | no temporary file |
 | 84 pieces of the largest size (7,680 bytes) back to back, as when the widget catches up, with a stated length and chunked | all accepted within 1 s, no temporary file; a control with 15,360 bytes wrote one for each of 20 pieces |
 
+
+## Verification in the central stack
+
+Taken on 2026-12-30 with the released voiceBuddy 2.0.0 on the homeBuddy computer (12 threads, 8 GB for Docker), which was also in use for a game and for other containers.
+
+**Real and simulated.** The owner tried the release candidate on the tablet over Wi-Fi with the real Claude and reported that everything works; the session records show one conversation of 134 s. Everything else ran on the computer: headless Chrome instead of devices, recorded sentences (made by speech synthesis) instead of a person, a loudspeaker fed back quietly into the microphone, test accounts, and the real Claude. Claude only answered questions about an empty calendar.
+
+| What | Result |
+|---|---|
+| Containers of the released versions, with finanzBuddy and monitoring | healthy, as far as they have a healthcheck |
+| `scripts/ci/check-hardening.sh`, with authBuddy at its release 2.1.0 | 23 containers pass |
+| `voicebuddy-speech`, to the outside: addresses, names, routes | no route, no name resolution, only its backend network |
+| Traefik, the UIs and APIs of calendarBuddy and finanzBuddy, authBuddy, to `voicebuddy-speech` | name does not resolve, address unreachable; `voicebuddy-app` reaches it |
+| Two conversations at once, computer at 100 % load from other programs and the whole stack | both understood; answers with gaps of 0.1 to 3.4 s; one conversation ended as too slow |
+| Two more, under similar load, without finanzBuddy and monitoring | both ended as too slow while still recognizing |
+| Two more, with less other load | both understood and answered; one gap of 0.16 s |
+| `calendarbuddy-ui` during these | at most 19 of 64 MiB, no restart, no temporary file |
+| Response times during the last two, 95th percentile | calendar UI 0.11 s, calendar API 0.18 s, voice UI 0.08 s; before, without conversations: 0.15, 0.94, 0.20 s |
+| Words of the conversations in logs, metrics, traces, voiceBuddy's database, and the containers' output | none |
+| Files with sound or words in `voicebuddy-app`, `voicebuddy-speech`, `calendarbuddy-ui`, Traefik, the relay | none |
+| Back to 1.4.0 on a copy of the data, after settings were saved with 2.0.0, and forward again | conversations with Claude work in both; 1.4.0 finds its recognition, voices, and settings |
