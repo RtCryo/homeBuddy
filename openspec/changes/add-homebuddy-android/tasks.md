@@ -16,7 +16,7 @@ Root tasks coordinate and verify. App and calendar code is implemented and teste
 ## 3. androidBuddy: `add-android-app`
 
 - [x] 3.1 Verify the spike on the tablet before further work: a throwaway build with proxy, built-in CA, and microphone opens the calendar, signs in, and holds one conversation in each voice mode with an interruption and a review. Compare opening, changing the month, scrolling the week, and typing in the editor with the browser in use. Verify that the findings are recorded in the androidBuddy change's design, that decisions 3, 4, 7, and 9 here are updated if they differ, and that the owner has agreed to continue.
-- [ ] 3.2 Verify that the repository has the CI baseline and release configuration of `homebuddy-delivery` as changed here, and that its `ci` check passes without any file of the installation.
+- [x] 3.2 Verify that the repository has the CI baseline and release configuration of `homebuddy-delivery` as changed here, and that its `ci` check passes without any file of the installation.
 - [ ] 3.3 Verify address and trust: tests cover the proxy (only `CONNECT`, only the domain, only port 443), the accepted addresses, and that an entered address survives an update. On the tablet, a server certificate renewed by the same CA works unchanged, and a server with another CA is refused without a way to continue.
 - [x] 3.4 Verify the address rules: tests cover every row of the table in design decision 6, including names that only look similar, and the microphone is refused to every host except `calendar.`.
 - [x] 3.5 Verify the board on the tablet: full screen, screen on while charging and off on battery, opening after a restart, other apps staying in front, rotation with open input, and the last editor field above the keyboard.
