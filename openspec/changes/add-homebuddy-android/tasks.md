@@ -11,7 +11,7 @@ Root tasks coordinate and verify. App and calendar code is implemented and teste
 ## 2. calendarBuddy: `refresh-open-calendar`
 
 - [x] 2.1 Verify the implementation: tests with a simulated clock cover the refresh while visible, none while hidden, one on becoming visible, an open editor that keeps its input, a failed refresh that keeps the appointments, and the next successful one.
-- [ ] 2.2 Verify after its release that an appointment added in one browser appears in another untouched one within two minutes.
+- [x] 2.2 Verify after its release that an appointment added in one browser appears in another untouched one within two minutes.
 
 ## 3. androidBuddy: `add-android-app`
 
@@ -22,7 +22,7 @@ Root tasks coordinate and verify. App and calendar code is implemented and teste
 - [x] 3.5 Verify the board on the tablet: full screen, screen on while charging and off on battery, opening after a restart, other apps staying in front, rotation with open input, and the last editor field above the keyboard.
 - [x] 3.6 Verify recovery on the tablet: start with homeBuddy stopped, Wi-Fi off for a minute with open input, a changed address, and an ended web engine (`adb shell am crash` or the engine's test page in a debug build).
 - [ ] 3.7 Verify `install.ps1` under Windows PowerShell 5.1 and PowerShell 7: first installation, update that keeps sign-in and address, missing CA, no device, and two devices. Verify that `git status` in androidBuddy shows neither the signing key nor the CA certificate.
-- [ ] 3.8 Verify that androidBuddy's documentation covers structure, building, installing, updating, a new CA, a lost signing key, and adding a product, and that its first release exists.
+- [x] 3.8 Verify that androidBuddy's documentation covers structure, building, installing, updating, a new CA, a lost signing key, and adding a product, and that its first release exists.
 
 ## 4. Root workspace
 
