@@ -27,7 +27,7 @@ Root tasks coordinate and verify. App and calendar code is implemented and teste
 ## 4. Root workspace
 
 - [x] 4.1 Add androidBuddy to `repos.txt`, `.gitignore`, `README.md`, `AGENTS.md`, and `CLAUDE.md`, and update `docs/ARCHITECTURE.md` (services, topology, an "Android app" section with name resolution and trust, delivery). Verify that `scripts/repos.sh status` and `scripts/repos.ps1 status` list it identically and that every link resolves.
-- [ ] 4.2 Let the bootstrap parity test accept a repository without `.env.example`. Verify that it passes in root CI with androidBuddy in the manifest, that both `init` scripts report the repository as skipped with the same text, and that the Compose configuration is unchanged.
+- [x] 4.2 Let the bootstrap parity test accept a repository without `.env.example`. Verify that it passes in root CI with androidBuddy in the manifest, that both `init` scripts report the repository as skipped with the same text, and that the Compose configuration is unchanged.
 - [x] 4.3 Describe in `README.md` how to install the app on a tablet, and that such a device needs neither the DNS entries nor the CA. Verify by following it on the tablet.
 
 ## 5. Verification of the whole system
@@ -39,4 +39,4 @@ Root tasks coordinate and verify. App and calendar code is implemented and teste
 
 ## 6. Completion
 
-- [ ] 6.1 Archive the per-service changes, then this change, and open the pull requests afterwards; merge the root pull request after androidBuddy's `main` exists. Verify that `openspec validate --all --strict` passes in the root and `openspec/specs/homebuddy-android/spec.md` exists.
+- [x] 6.1 Archive the per-service changes, then this change, and open the pull requests afterwards; merge the root pull request after androidBuddy's `main` exists. Verify that `openspec validate --all --strict` passes in the root and `openspec/specs/homebuddy-android/spec.md` exists.
