@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run `init` through scripts/homebuddy.sh and scripts/homebuddy.ps1 on equivalent fresh
 # workspaces and compare their output, exit codes, created files, and shared networks (root
-# capability homebuddy-delivery). Needs Docker and pwsh.
+# capability homebuddy-delivery). Then check that both stop and change no certificate when the
+# helper that inspects the certificates fails. Needs Docker and pwsh.
 #
 # Usage: scripts/test/run-homebuddy-parity.sh
 #
@@ -29,6 +30,24 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
+
+# A docker command whose helper fails for a script that contains $BROKEN_HELPER, as when the
+# engine cannot start a container. Everything else goes to the real command.
+real_docker="$(command -v docker)"
+mkdir -p "$work/bin"
+cat > "$work/bin/docker" <<EOF
+#!/usr/bin/env bash
+if [ "\$1 \$2 \$3" = "run --rm -i" ]; then
+    input="\$(cat)"
+    case "\$input" in
+        *"\$BROKEN_HELPER"*) echo "docker: cannot start the container" >&2; exit 125 ;;
+    esac
+    printf '%s\n' "\$input" | "$real_docker" "\$@"
+    exit
+fi
+exec "$real_docker" "\$@"
+EOF
+chmod +x "$work/bin/docker"
 
 # A fresh workspace: the root files that `init` reads, and for every service in repos.txt a
 # folder with its .env.example that counts as already cloned.
@@ -92,20 +111,38 @@ network_facts() {
     done
 }
 
-# run SHELL: two `init` runs (fresh, then repeated) on a new workspace at one fixed path.
+# init SHELL DIRECTORY: runs `init` and adds its output and exit code to SHELL.out.
+init() {
+    if [ "$1" = bash ]; then
+        bash "$2/scripts/homebuddy.sh" init > "$work/pass.out" 2>&1
+    else
+        pwsh -NoProfile -File "$2/scripts/homebuddy.ps1" init > "$work/pass.out" 2>&1
+    fi
+    echo "exit=$?" >> "$work/pass.out"
+    tr -d '\r' < "$work/pass.out" >> "$work/$1.out"
+}
+
+# run SHELL: two `init` runs (fresh, then repeated) on a new workspace at one fixed path, and
+# one for each certificate that cannot be inspected.
 run() {
-    local shell="$1" dir="$work/workspace"
+    local shell="$1" dir="$work/workspace" broken before
     new_workspace "$dir"
     remove_networks
     : > "$work/$shell.out"
     for _ in 1 2; do
-        if [ "$shell" = bash ]; then
-            bash "$dir/scripts/homebuddy.sh" init > "$work/pass.out" 2>&1
-        else
-            pwsh -NoProfile -File "$dir/scripts/homebuddy.ps1" init > "$work/pass.out" 2>&1
+        init "$shell" "$dir"
+    done
+    before="$(sha256sum "$dir"/secrets/tls/*)"
+    for broken in 'x509 -in ca.crt -noout' 'x509 -in server.crt -noout'; do
+        BROKEN_HELPER="$broken" PATH="$work/bin:$PATH" init "$shell" "$dir"
+        if [ "$(tail -n 1 "$work/$shell.out")" != 'exit=1' ]; then
+            echo "! parity: homebuddy ($shell) did not stop although the helper failed: $broken" >&2
+            failures=1
         fi
-        echo "exit=$?" >> "$work/pass.out"
-        tr -d '\r' < "$work/pass.out" >> "$work/$shell.out"
+        if [ "$(sha256sum "$dir"/secrets/tls/*)" != "$before" ]; then
+            echo "! parity: homebuddy ($shell) changed certificates although the helper failed: $broken" >&2
+            failures=1
+        fi
     done
     snapshot "$dir" > "$work/$shell.files"
     network_facts >> "$work/$shell.files"
