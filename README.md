@@ -1,6 +1,6 @@
 # homeBuddy
 
-homeBuddy is a family of household services that share one family account. This root repository is the workspace: it holds cross-service specifications, shared infrastructure, and scripts. Each service is its own Git repository, cloned into a folder next to these files and ignored by this repository.
+homeBuddy is a family of household services that share one family account. This root repository is the workspace: it holds cross-service specifications, shared infrastructure, and scripts. Each service, and the Android app, is its own Git repository, cloned into a folder next to these files and ignored by this repository.
 
 | Service | Purpose | Folder |
 |---|---|---|
@@ -8,6 +8,7 @@ homeBuddy is a family of household services that share one family account. This 
 | finanzBuddy | Bank statements, transactions, tags | `finanzBuddy/` |
 | calendarBuddy | Family calendar with members and appointments | `calendarBuddy/` |
 | voiceBuddy | Voice control of the other services, and its settings | `voiceBuddy/` |
+| androidBuddy | Android app that shows homeBuddy's pages on a tablet | `androidBuddy/` |
 
 The list of repositories, their URLs, and branches lives in [`repos.txt`](repos.txt).
 
@@ -123,6 +124,18 @@ Changing `HOMEBUDDY_DOMAIN` to a name outside the CA's constraints creates a new
 
 **Never forward ports 80 or 443 on your router, and never open this computer to inbound connections over IPv6.** homeBuddy is built for the home network. Traefik refuses source addresses outside private ranges, but behind Rancher Desktop it does not see real source addresses: every connection arrives from an internal address of Rancher Desktop (`192.168.127.1` for connections to this computer's network address). There that check cannot stop anyone, so the router and the Windows firewall are the only protection. For the same reason the per-client rate limits, including the stricter one for sign-in, are shared by all devices on such a host.
 
+### Android app
+
+On a tablet that hangs on the wall as the family board, install the app instead of using a browser. Such a device needs **neither the DNS entries nor the CA** described above: the app is built on this computer for this installation and knows the computer's address and the CA itself. It does need the Windows firewall rule, so that it can reach this computer.
+
+Connect the tablet by USB with USB debugging on, and run in Windows PowerShell 5.1 or PowerShell 7:
+
+```powershell
+./androidBuddy/scripts/install.ps1
+```
+
+The build tools it needs, updates, a new CA, and the signing key are described in [androidBuddy's README](androidBuddy/README.md). Run the script again after `init` has made a new CA.
+
 ### Sign in once
 
 `https://auth.<HOMEBUDDY_DOMAIN>/` is the only place to sign in to homeBuddy. Every product sends the browser there, and the browser comes straight back when it is signed in already.
@@ -198,7 +211,7 @@ docker system df -v | grep homebuddy_tempo-data
 Every repository, this one included, is checked by one GitHub Actions workflow (`ci.yml`) on pull requests to `main` and pushes to `main`. Its last job, `ci`, is the only check that branch protection requires; it reports on every change and passes when every job the change selected passed. Specified in the root capability [`homebuddy-delivery`](openspec/specs/homebuddy-delivery/spec.md).
 
 - **Conventional Commits titles.** Pull requests are squash-merged and the pull-request title becomes the commit on `main`, so the title must read `type(scope): summary` with one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, or `revert`; `!` marks a breaking change (`feat!: drop the legacy login endpoint`). A check blocks other titles.
-- **Release pull requests.** In each service repository, release-please keeps one open pull request that proposes the next version (`fix` and `perf` raise the patch version, `feat` the minor, `!` the major) and its `CHANGELOG.md` entries. Merging it creates the tag `vX.Y.Z` and a GitHub Release, and publishes every deployable image of that repository to `ghcr.io/rtcryo/<service>-<component>` with the tags `X.Y.Z` and `X.Y`. The release notes list each image with its digest. The root repository has no releases.
+- **Release pull requests.** In each repository but this one, release-please keeps one open pull request that proposes the next version (`fix` and `perf` raise the patch version, `feat` the minor, `!` the major) and its `CHANGELOG.md` entries. Merging it creates the tag `vX.Y.Z` and a GitHub Release, and publishes every deployable image of that repository (androidBuddy has none: the app is built by each installation, so its releases carry notes only) to `ghcr.io/rtcryo/<service>-<component>` with the tags `X.Y.Z` and `X.Y`. The release notes list each image with its digest. The root repository has no releases.
 - **Deploying a version.** The Compose files use the released images, pinned by a version variable per service: `AUTHBUDDY_VERSION`, `FINANZBUDDY_VERSION`, `CALENDARBUDDY_VERSION`, `VOICEBUDDY_VERSION`. Set it in the service's `.env` (`.env.example` names the latest release) and run `scripts/homebuddy.sh up`, which pulls the images and recreates only the changed containers. No registry login is needed because the packages are public. `init` never changes an existing value, so a new release does not move your versions by itself.
 - **Rolling back.** Set the variable to the previous released version and run `up` again. If a release added a database migration, roll the migration back first (see the service README). This works between releases made for the central stack. A release made before the move to the central stack cannot run in it: its UI listens on port 80, and the central stack expects 8080. To go back across that boundary, run `scripts/homebuddy.sh down`, check out the previous commits of the four repositories, and start the earlier stacks; their volumes are unchanged, and data entered in the central stack stays in its own volumes.
 - **Local development.** `scripts/homebuddy.sh up --build` builds every component from the working trees and tags the images `<service>-<component>:dev`; the version variables are still required but never pull an image for those components.

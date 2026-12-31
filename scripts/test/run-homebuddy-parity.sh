@@ -49,8 +49,8 @@ exec "$real_docker" "\$@"
 EOF
 chmod +x "$work/bin/docker"
 
-# A fresh workspace: the root files that `init` reads, and for every service in repos.txt a
-# folder with its .env.example that counts as already cloned.
+# A fresh workspace: the root files that `init` reads, and for every repository in repos.txt
+# a folder that counts as already cloned, with its .env.example if it has one.
 new_workspace() {
     local dir="$1" name
     rm -rf "$dir"
@@ -59,7 +59,9 @@ new_workspace() {
     cp "$root/repos.txt" "$root/.env.example" "$root/docker-compose.yml" "$dir/"
     while read -r name _; do
         mkdir -p "$dir/$name/.git"
-        cp "$root/$name/.env.example" "$dir/$name/.env.example"
+        if [ -f "$root/$name/.env.example" ]; then
+            cp "$root/$name/.env.example" "$dir/$name/.env.example"
+        fi
     done < <(grep -v -E '^[[:space:]]*(#|$)' "$root/repos.txt")
 }
 

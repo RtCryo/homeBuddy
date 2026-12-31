@@ -3,6 +3,7 @@
 /finanzBuddy/
 /calendarBuddy/
 /voiceBuddy/
+/androidBuddy/
 
 # Local environment and editor files
 .env
