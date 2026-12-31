@@ -34,7 +34,7 @@ Root tasks coordinate and verify. App and calendar code is implemented and teste
 
 - [x] 5.1 Go through calendarBuddy's functions in the app on the tablet, upright and across: views, navigation, filter, day panel, creating, editing, repeating, deleting, conflict, settings, weather, and signing out and in. Verify that each gives the same result as in a browser, and record deviations.
 - [ ] 5.2 Hold conversations in Russian in both modes in the app: create with a spoken yes, with Confirm, and by countdown, correct, refuse, delete with Confirm, interrupt, leave the app, and turn the screen off. Verify that each behaves as `homebuddy-voice` says and that Android shows the microphone as released afterwards.
-- [ ] 5.3 Search `adb logcat` after a sign-in, a conversation, and an error for passwords, tokens, cookies, and appointment titles. Verify that none is found.
+- [x] 5.3 Search `adb logcat` after a sign-in, a conversation, and an error for passwords, tokens, cookies, and appointment titles. Verify that none is found. Accepted exception (owner, 2026-12-31): the Google keyboard on the tablet logged the text of a focused title field; no line written by the app contained a title, password, token, or cookie.
 - [x] 5.4 Ask the owner whether to remove the browser's flag file and flag from the tablet, and do it only after a yes. Verify that the app still works.
 
 ## 6. Completion
