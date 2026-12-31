@@ -12,6 +12,7 @@ Status: the platform rollout is complete and verified end to end. authBuddy issu
 | finanzBuddy | `finanzBuddy/` | Documents, transactions, categories, tags, rules; local user projection | authBuddy tokens and JWKS |
 | calendarBuddy | `calendarBuddy/` | Family members, appointments, recurrence; local account projection | authBuddy tokens and JWKS |
 | voiceBuddy | `voiceBuddy/` | Voice widget, voice settings, provider keys, usage | authBuddy tokens and JWKS; the products' MCP tools; OpenAI Realtime or Claude (Anthropic) |
+| androidBuddy | `androidBuddy/` | The Android app: a window onto the products' pages, no data and no product functions | The pages at `calendar.`, `auth.`, and `voice.` |
 
 Each service owns its own database (PostgreSQL; voiceBuddy a SQLite volume). Services do not read each other's databases. Every service verifies tokens against authBuddy, and voiceBuddy calls the products' tools with the user's token; no product depends on voiceBuddy.
 
@@ -40,6 +41,7 @@ voicebuddy-app ──► voicebuddy-egress:8444 ──► api.anthropic.com:443 
 voicebuddy-app ──sound, text──► voicebuddy-speech:8080 (recognizes and speaks) over voicebuddy-backend
 browser ◄──WebRTC audio and events──► OpenAI (not through homeBuddy)
 browser ───HTTPS───► api.open-meteo.com, geocoding-api.open-meteo.com (calendarBuddy weather, not through homeBuddy)
+Android app ──443──► homebuddy-traefik                                          like any device, without DNS
 
 homebuddy-grafana ──► homebuddy-prometheus ─┬─ authbuddy-auth-service                  over authbuddy-metrics
                                             ├─ finanzbuddy-api-gateway, -parser-service,
@@ -171,11 +173,20 @@ Normative rules: root capability `homebuddy-voice`, added by the change [`add-ho
 - **Adding a product.** Its umbrella change adds `<service>-voice` (and, for the button, the UI to `voicebuddy-embed`, the microphone on its hosts, and a route for `/voice/` without Traefik's body limit, which the UI's proxy then has to set) and registers the endpoint; see voiceBuddy's [connecting guide](../voiceBuddy/docs/connecting-a-product.md).
 - **Button placement.** The widget's button floats in the lower right corner and by default reserves room at the end of the page. A product may set its distances and that room with `--homebuddy-voice-right`, `--homebuddy-voice-bottom`, and `--homebuddy-voice-space`; one that reserves less keeps its controls clear of the button itself. calendarBuddy does so, so that its calendar fills the window. The embedding contract stays at version 1, and a release of voiceBuddy without these properties ignores them. Added by the change [`refine-voice-button-placement`](../openspec/changes/archive/2026-12-29-refine-voice-button-placement/proposal.md).
 
+## Android app
+
+Normative rules: root capability `homebuddy-android`, added by the change [`add-homebuddy-android`](../openspec/changes/archive/2026-12-31-add-homebuddy-android/proposal.md); its design holds the rationale. The app's internals are in androidBuddy's [architecture](../androidBuddy/docs/ARCHITECTURE.md).
+
+- **What it is.** A window onto the pages the products serve, meant for a tablet that hangs on the wall. It implements no product function and calls no product API, so it adds no server component, network, route, or port.
+- **Name resolution.** The tablet needs no DNS entry: a proxy inside the app, on the loopback address only, connects the names under `HOMEBUDDY_DOMAIN` to the address of the homeBuddy computer. TLS stays between the app's web engine and Traefik.
+- **Trust.** The tablet needs no installed certificate: the app is built for one installation with its CA, which alone counts for `HOMEBUDDY_DOMAIN`. A new server certificate from the same CA changes nothing; a new CA needs a new build.
+- **Products.** It opens the products listed in its address rules (today calendarBuddy, with sign-in and voice settings) and allows the microphone to calendarBuddy only. A product must be ready for a board before it is added.
+
 ## Delivery and releases
 
 Normative rules: root capability `homebuddy-delivery`. Every repository runs one CI workflow (`ci.yml`) on pull requests to `main` and pushes to `main`; its `ci` job is the single required check, together with the pull-request title check. Pull requests are squash-merged and titled with Conventional Commits.
 
-Each service repository is versioned as one unit (one SemVer version for all of its components) by release-please. The release pull request proposes the next version and the `CHANGELOG.md` entries; merging it tags `vX.Y.Z`, creates the GitHub Release, and builds and pushes every image of the repository in the same workflow run, each with a build provenance attestation. Tags `X.Y.Z` are never overwritten, and no image is tagged `latest`. The root repository is not released.
+androidBuddy is versioned like the services, but a release is a tag and its notes only: the app contains one installation's CA, so each installation builds it (`androidBuddy/scripts/install.ps1`). Each service repository is versioned as one unit (one SemVer version for all of its components) by release-please. The release pull request proposes the next version and the `CHANGELOG.md` entries; merging it tags `vX.Y.Z`, creates the GitHub Release, and builds and pushes every image of the repository in the same workflow run, each with a build provenance attestation. Tags `X.Y.Z` are never overwritten, and no image is tagged `latest`. The root repository is not released.
 
 ```
 pull request (Conventional Commits title) ──► ci ──► squash merge to main
