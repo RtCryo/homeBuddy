@@ -388,30 +388,26 @@ ensure_signing_key() {
     echo "+ authBuddy: created the signing key"
 }
 
-# ca_permitted_names CA_FILE: the DNS names the CA's name constraints permit.
-ca_permitted_names() {
-    local ca_file="$1" script
-    script="${template_inspect_ca/@CERT@/$(cat "$ca_file")}"
-    run_helper "$script" | sed -n 's/^permitted=//p'
-}
-
-# ca_permits DOMAIN CA_FILE: true when the CA's name constraints cover DOMAIN.
+# ca_permits DOMAIN CA_FILE: true when the CA's name constraints cover DOMAIN. When the
+# helper fails, that is unknown, so the script stops instead of replacing the CA.
 ca_permits() {
-    local domain="$1" ca_file="$2" name
+    local domain="$1" ca_file="$2" script output name
+    script="${template_inspect_ca/@CERT@/$(cat "$ca_file")}"
+    output="$(run_helper "$script")" || exit 1
     while IFS= read -r name; do
         if [ "$domain" = "$name" ] || [[ "$domain" == *".$name" ]]; then
             return 0
         fi
-    done < <(ca_permitted_names "$ca_file")
+    done < <(sed -n 's/^permitted=//p' <<< "$output")
     return 1
 }
 
 # server_matches DOMAIN CERT_FILE: true when the certificate is valid for at least 30 more
-# days and its DNS names are exactly the ten expected names.
+# days and its DNS names are exactly the ten expected names. Stops when the helper fails.
 server_matches() {
     local domain="$1" cert="$2" script output actual
     script="${template_inspect_server/@CERT@/$(cat "$cert")}"
-    output="$(run_helper "$script")" || return 1
+    output="$(run_helper "$script")" || exit 1
     if ! grep -q -x 'fresh=1' <<< "$output"; then
         return 1
     fi
