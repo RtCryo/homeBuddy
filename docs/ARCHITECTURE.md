@@ -175,7 +175,7 @@ Normative rules: root capability `homebuddy-voice`, added by the change [`add-ho
 
 ## Android app
 
-Normative rules: root capability `homebuddy-android`, added by the change [`add-homebuddy-android`](../openspec/changes/add-homebuddy-android/proposal.md); its design holds the rationale. The app's internals are in androidBuddy's [architecture](../androidBuddy/docs/ARCHITECTURE.md).
+Normative rules: root capability `homebuddy-android`, added by the change [`add-homebuddy-android`](../openspec/changes/archive/2026-12-31-add-homebuddy-android/proposal.md); its design holds the rationale. The app's internals are in androidBuddy's [architecture](../androidBuddy/docs/ARCHITECTURE.md).
 
 - **What it is.** A window onto the pages the products serve, meant for a tablet that hangs on the wall. It implements no product function and calls no product API, so it adds no server component, network, route, or port.
 - **Name resolution.** The tablet needs no DNS entry: a proxy inside the app, on the loopback address only, connects the names under `HOMEBUDDY_DOMAIN` to the address of the homeBuddy computer. TLS stays between the app's web engine and Traefik.

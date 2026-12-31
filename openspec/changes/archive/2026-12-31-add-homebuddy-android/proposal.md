@@ -31,8 +31,8 @@ The per-service changes are created in their repositories as the first task of t
 
 | Order | Repository | Change | Delivers |
 |---|---|---|---|
-| 1 | calendarBuddy | [`refresh-open-calendar`](../../../calendarBuddy/openspec/changes/refresh-open-calendar/proposal.md) | The visible calendar reads its data again by itself |
-| 1 | androidBuddy (new) | [`add-android-app`](../../../androidBuddy/openspec/changes/add-android-app/proposal.md) | The app, its build and install script, CI, and releases |
+| 1 | calendarBuddy | [`refresh-open-calendar`](../../../../calendarBuddy/openspec/changes/archive/2026-12-31-refresh-open-calendar/proposal.md) | The visible calendar reads its data again by itself |
+| 1 | androidBuddy (new) | [`add-android-app`](../../../../androidBuddy/openspec/changes/archive/2026-12-31-add-android-app/proposal.md) | The app, its build and install script, CI, and releases |
 | 2 | root | this change | Manifest, documentation, delivery contract, verification on the tablet |
 
 authBuddy, voiceBuddy, and finanzBuddy are not changed.
