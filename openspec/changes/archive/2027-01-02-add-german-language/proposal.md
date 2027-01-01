@@ -20,8 +20,8 @@ The family wants to use homeBuddy in German. calendarBuddy gets a language setti
 
 Per-service changes:
 
-- [calendarBuddy `add-german-language`](../../../calendarBuddy/openspec/changes/archive/2027-01-01-add-german-language/proposal.md)
-- [androidBuddy `add-german-language`](../../../androidBuddy/openspec/changes/archive/2027-01-01-add-german-language/proposal.md)
+- [calendarBuddy `add-german-language`](../../../../calendarBuddy/openspec/changes/archive/2027-01-01-add-german-language/proposal.md)
+- [androidBuddy `add-german-language`](../../../../androidBuddy/openspec/changes/archive/2027-01-01-add-german-language/proposal.md)
 
 Rollout: calendarBuddy first, then the app. Either order works: an older calendar marks its pages as English, so a newer app stays English; an older app ignores the mark.
 
