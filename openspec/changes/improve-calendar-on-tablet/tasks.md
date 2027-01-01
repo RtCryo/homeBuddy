@@ -11,9 +11,9 @@ Root tasks coordinate and verify. The calendar is implemented and tested in cale
 
 ## 2. After the first use
 
-- [ ] 2.1 voiceBuddy `enliven-voice-button`: verify that it is released before calendarBuddy, and that a product that sets none of the new properties gets the button as before.
+- [x] 2.1 voiceBuddy `enliven-voice-button`: verify that it is released before calendarBuddy, and that a product that sets none of the new properties gets the button as before.
 - [ ] 2.2 calendarBuddy `show-month-and-messages`: verify the released version on the tablet: months of five and six weeks fit, a swipe moves the month, the messages lead to the settings, and the time and weather do not appear during a conversation longer than the pause.
-- [ ] 2.3 androidBuddy `keep-app-in-landscape`: verify on the tablet that the released app stays in landscape.
+- [x] 2.3 androidBuddy `keep-app-in-landscape`: verify on the tablet that the released app stays in landscape.
 
 ## 3. Completion
 
