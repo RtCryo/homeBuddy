@@ -29,11 +29,11 @@ None.
 
 | Order | Repository | Change | Delivers |
 |---|---|---|---|
-| 1 | calendarBuddy | [`refresh-open-calendar`](../../../calendarBuddy/openspec/changes/archive/2026-12-31-refresh-open-calendar/proposal.md) | Open pages stay current |
-| 2 | calendarBuddy | [`fit-calendar-to-tablet`](../../../calendarBuddy/openspec/changes/archive/2026-12-31-fit-calendar-to-tablet/proposal.md) | Layout, menu button, sheet, and idle screen |
-| 3 | voiceBuddy | [`enliven-voice-button`](../../../voiceBuddy/openspec/changes/archive/2027-01-01-enliven-voice-button/proposal.md) | Motion, size, and placement of the button; settings of the voice at Conversation |
-| 4 | calendarBuddy | [`show-month-and-messages`](../../../calendarBuddy/openspec/changes/archive/2027-01-01-show-month-and-messages/proposal.md) | Whole month, messages, and the new bar |
-| 5 | androidBuddy | [`keep-app-in-landscape`](../../../androidBuddy/openspec/changes/archive/2027-01-01-keep-app-in-landscape/proposal.md) | Landscape only |
+| 1 | calendarBuddy | [`refresh-open-calendar`](../../../../calendarBuddy/openspec/changes/archive/2026-12-31-refresh-open-calendar/proposal.md) | Open pages stay current |
+| 2 | calendarBuddy | [`fit-calendar-to-tablet`](../../../../calendarBuddy/openspec/changes/archive/2026-12-31-fit-calendar-to-tablet/proposal.md) | Layout, menu button, sheet, and idle screen |
+| 3 | voiceBuddy | [`enliven-voice-button`](../../../../voiceBuddy/openspec/changes/archive/2027-01-01-enliven-voice-button/proposal.md) | Motion, size, and placement of the button; settings of the voice at Conversation |
+| 4 | calendarBuddy | [`show-month-and-messages`](../../../../calendarBuddy/openspec/changes/archive/2027-01-01-show-month-and-messages/proposal.md) | Whole month, messages, and the new bar |
+| 5 | androidBuddy | [`keep-app-in-landscape`](../../../../androidBuddy/openspec/changes/archive/2027-01-01-keep-app-in-landscape/proposal.md) | Landscape only |
 | 6 | root | this change | The contract and the check on the tablet |
 
 **Rollout order:** as in the table. Step 4 uses the new properties of the voice button, so voiceBuddy is released before calendarBuddy and not rolled back alone. androidBuddy is independent of both.

@@ -6,7 +6,7 @@ Defines the homeBuddy Android app as a family board: how it shows the products' 
 ## Requirements
 
 ### Requirement: The app shows the products' own pages
-homeBuddy SHALL provide an Android app that runs on Android 8.0 and later and opens calendarBuddy at `calendar.<HOMEBUDDY_DOMAIN>`. It SHALL show the pages that calendarBuddy serves, so that every function of calendarBuddy's UI can be used in it, and a released change of these pages SHALL appear without an update of the app. The app SHALL NOT contain calendar functions of its own and SHALL NOT call product APIs. Pages SHALL follow the orientation of the device, and turning it SHALL NOT reload the page or lose input. An input field SHALL stay visible while the on-screen keyboard is open.
+homeBuddy SHALL provide an Android app that runs on Android 8.0 and later and opens calendarBuddy at `calendar.<HOMEBUDDY_DOMAIN>`. It SHALL show the pages that calendarBuddy serves, so that every function of calendarBuddy's UI can be used in it, and a released change of these pages SHALL appear without an update of the app. The app SHALL NOT contain calendar functions of its own and SHALL NOT call product APIs. The app SHALL show its pages in landscape where the Android version lets it, and turning the device SHALL NOT reload the page or lose input. An input field SHALL stay visible while the on-screen keyboard is open.
 
 #### Scenario: Use the calendar
 - **WHEN** a signed-in user creates, edits, repeats, and deletes appointments, changes the view and the member filter, and changes members, colors, and the weather place in the app
@@ -89,11 +89,11 @@ The app SHALL fill the whole screen without browser controls. While it is visibl
 
 #### Scenario: On the charger
 - **WHEN** the tablet is charging and nobody touches it for an hour while the app is visible
-- **THEN** the screen is still on, darkened
+- **THEN** the screen is still on, darkened, and the next touch shows what the page shows by then, which for calendarBuddy is the time and weather unless the family turned that off
 
 #### Scenario: Waking the board
 - **WHEN** a user touches the darkened screen where a button is
-- **THEN** the calendar is bright again and the button has not been pressed
+- **THEN** the app is bright again and the button has not been pressed
 
 #### Scenario: On battery
 - **WHEN** the tablet is unplugged and not used
@@ -101,7 +101,7 @@ The app SHALL fill the whole screen without browser controls. While it is visibl
 
 #### Scenario: Power cut
 - **WHEN** the tablet restarts and nobody touches it
-- **THEN** the calendar is shown
+- **THEN** the app shows its product's page as after any load, for calendarBuddy the calendar, which gives way to the time and weather after the family's pause
 
 #### Scenario: Use another app
 - **WHEN** a user swipes the system controls in, presses home, and opens another app

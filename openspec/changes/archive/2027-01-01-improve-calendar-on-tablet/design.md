@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md). `homebuddy-ui-family` fixes the shell for all products, and calendarBuddy's design-system reference is its model. The design of the calendar itself is in calendarBuddy's change [`fit-calendar-to-tablet`](../../../calendarBuddy/openspec/changes/archive/2026-12-31-fit-calendar-to-tablet/design.md).
+See [proposal.md](proposal.md). `homebuddy-ui-family` fixes the shell for all products, and calendarBuddy's design-system reference is its model. The design of the calendar itself is in calendarBuddy's change [`fit-calendar-to-tablet`](../../../../calendarBuddy/openspec/changes/archive/2026-12-31-fit-calendar-to-tablet/design.md).
 
 ## Goals / Non-Goals
 
