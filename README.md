@@ -206,6 +206,26 @@ docker system df -v | grep homebuddy_tempo-data
 - `Could not create the network ... with the subnet ...` means another Docker network uses the fixed range of an identity network (`172.16.101.0/24` to `172.16.104.0/24`). Find it with `docker network ls` and `docker network inspect`, remove it, and run `up` again.
 - `all predefined address pools have been fully subnetted` means Docker has no free address range for another network. Remove networks you no longer use (`docker network ls`, `docker network rm`), or enlarge `default-address-pools` in the engine configuration.
 
+### Google Calendar
+
+Optional: the family's appointments are the same in homeBuddy and in the main calendar of one Google account, so that
+"Hey Google" and phones can add and show them. **Use a Google account of its own for homeBuddy**, not a personal one:
+everything in its main calendar is shown to the family. No other calendar is read. Participants stay in homeBuddy;
+Google shows the appointments without them. Do this once on a computer, signed in to that Google account:
+
+1. At [console.cloud.google.com](https://console.cloud.google.com/), create a project.
+2. Under **APIs & Services → Library**, enable the **Google Calendar API**.
+3. Under **Google Auth Platform**, set up the app. As audience, choose **External** (**Internal** needs Google Workspace),
+   and under **Audience** press **Publish app** so that it is "In production". In "Testing", Google ends the access
+   after 7 days. An unverified app shows a warning when you sign in; continue with **Advanced**.
+4. Under **Clients**, create a client of the type **Web application** with the redirect URI
+   `https://calendar.homebuddy.home.arpa/google/callback` (with your `HOMEBUDDY_DOMAIN`).
+5. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` of the client into `calendarBuddy/.env`, and run
+   `scripts/homebuddy.ps1 up` (or `.sh`).
+6. Open the calendar's **Settings** in a browser (not in the tablet app), switch on **Synchronize with Google
+   Calendar**, and connect the account. The first synchronization brings both sides together.
+7. To use it on a phone, add the account there, or share its calendar with your own Google account.
+
 ## Delivery and releases
 
 Every repository, this one included, is checked by one GitHub Actions workflow (`ci.yml`) on pull requests to `main` and pushes to `main`. Its last job, `ci`, is the only check that branch protection requires; it reports on every change and passes when every job the change selected passed. Specified in the root capability [`homebuddy-delivery`](openspec/specs/homebuddy-delivery/spec.md).

@@ -29,10 +29,11 @@ No homeBuddy container SHALL join the implicit Compose `default` network or a ne
 - `homebuddy-edge`: Traefik, every product UI, authBuddy's UI, voiceBuddy, and the central Grafana. Over this network Traefik SHALL reach only those members. Its one other peer is the central Prometheus on the root network `homebuddy-traefik-metrics`, which the capability `homebuddy-edge` uses for scraping Traefik's metrics. Because a shared network is open in both directions, Traefik can also query Prometheus there; the central Prometheus SHALL therefore keep its administration and lifecycle APIs disabled.
 - `<service>-identity` for each product (`finanzbuddy-identity`, `calendarbuddy-identity`): that product's API, that product's UI, and authBuddy, which SHALL be reachable on every identity network as `auth`, so the JWKS URI and the UI's `/api/auth/` upstream are the same for every product. voiceBuddy has `voicebuddy-identity` with the same rules. `authbuddy-identity` connects only authBuddy's UI and authBuddy, with the same alias.
 - `<service>-metrics` for each service, as defined by `homebuddy-monitoring`.
-- `<service>-backend` for each service: that service's components except its UI, including its database and, for finanzBuddy, Kafka, the object storage, and the Kafka exporter. A UI SHALL NOT join any `<service>-backend` network. The one exception is voiceBuddy, whose application container serves both its UI and its API: it joins `voicebuddy-backend`, whose only other members are its egress relay and its speech service.
+- `<service>-backend` for each service: that service's components except its UI and calendarBuddy's egress relay, including its database and, for finanzBuddy, Kafka, the object storage, and the Kafka exporter. A UI SHALL NOT join any `<service>-backend` network. The one exception is voiceBuddy, whose application container serves both its UI and its API: it joins `voicebuddy-backend`, whose only other members are its egress relay and its speech service.
 - `voicebuddy-embed`: voiceBuddy and the UI of every product that embeds voice control. A product UI SHALL reach voiceBuddy only over this network.
 - `<service>-voice` for each product that voice control can operate (in this change `calendarbuddy-voice`): that product's API and voiceBuddy, which uses it only for the MCP endpoint defined by `homebuddy-voice`.
-- `voicebuddy-egress` (not internal): only voiceBuddy's egress relay, as defined by `homebuddy-container-hardening`.
+- `voicebuddy-egress` and `calendarbuddy-egress` (not internal): only the egress relay of that service, as defined by `homebuddy-container-hardening`.
+- `calendarbuddy-google`: calendarBuddy's API and its egress relay. The relay SHALL NOT join `calendarbuddy-backend`.
 - the root stack's own internal networks, which no service container joins.
 
 A product API SHALL NOT be reachable from another product's containers, except from voiceBuddy over that product's `<service>-voice` network. The networks shared between Compose files (`homebuddy-edge`, every `<service>-identity`, every `<service>-metrics`, every `<service>-voice`, `voicebuddy-embed`) SHALL be declared external in the Compose files and SHALL be created as internal networks by the bootstrap defined by `homebuddy-stack`, which SHALL also re-create such a network when it exists without the internal flag and no container is attached. Every `<service>-identity` network SHALL have a fixed subnet inside `172.16.0.0/12`, set by the bootstrap, because authBuddy trusts forwarded client addresses only from that range; the bootstrap SHALL treat an identity network with another subnet like one without the internal flag. A new product service SHALL add its identity network, with such a subnet, and its backend network in its umbrella change.
@@ -87,4 +88,8 @@ A product API SHALL NOT be reachable from another product's containers, except f
 
 #### Scenario: Only voiceBuddy reaches the speech service
 - **WHEN** a process in Traefik, a product UI, or a product API connects to `voicebuddy-speech`
+- **THEN** the name does not resolve and the connection fails
+
+#### Scenario: calendarBuddy's relay cannot reach the database
+- **WHEN** a process in calendarBuddy's egress relay connects to `postgres`
 - **THEN** the name does not resolve and the connection fails

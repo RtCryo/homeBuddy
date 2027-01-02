@@ -38,6 +38,7 @@ voicebuddy-app ──────────────JWKS (cached)──► 
 voicebuddy-app ──MCP──► calendarbuddy-calendar-api:8080/mcp                     over calendarbuddy-voice
 voicebuddy-app ──► voicebuddy-egress:8443 ──► api.openai.com:443                over voicebuddy-backend
 voicebuddy-app ──► voicebuddy-egress:8444 ──► api.anthropic.com:443             over voicebuddy-backend
+calendarbuddy-calendar-api ──► calendarbuddy-egress:8443 ──► oauth2 and www.googleapis.com:443  over calendarbuddy-google
 voicebuddy-app ──sound, text──► voicebuddy-speech:8080 (recognizes and speaks) over voicebuddy-backend
 browser ◄──WebRTC audio and events──► OpenAI (not through homeBuddy)
 browser ───HTTPS───► api.open-meteo.com, geocoding-api.open-meteo.com (calendarBuddy weather, not through homeBuddy)
@@ -71,6 +72,8 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 | `voicebuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `voicebuddy-app` |
 | `voicebuddy-backend` | yes | Compose (voiceBuddy) | `voicebuddy-app`, `voicebuddy-egress`, `voicebuddy-speech` |
 | `voicebuddy-egress` | **no** | Compose (voiceBuddy) | `voicebuddy-egress` |
+| `calendarbuddy-google` | yes | Compose (calendarBuddy) | `calendarbuddy-calendar-api`, `calendarbuddy-egress` |
+| `calendarbuddy-egress` | **no** | Compose (calendarBuddy) | `calendarbuddy-egress` |
 | `authbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `authbuddy-auth-service` |
 | `finanzbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `finanzbuddy-api-gateway`, `finanzbuddy-parser-service`, `finanzbuddy-kafka-exporter` |
 | `calendarbuddy-metrics` | yes | bootstrap | `homebuddy-prometheus`, `homebuddy-alloy`, `calendarbuddy-calendar-api` |
@@ -81,7 +84,7 @@ homebuddy-grafana ──► homebuddy-tempo ◄─OTLP gRPC─ homebuddy-alloy:4
 | `homebuddy-docker-api` | yes | Compose (root) | `homebuddy-docker-socket-proxy`, `homebuddy-alloy` |
 | `homebuddy-traefik-metrics` | yes | Compose (root) | `homebuddy-traefik`, `homebuddy-prometheus` |
 
-Networks that Compose creates carry the project prefix on the engine (for example `homebuddy_finanzbuddy-backend`). Only two networks have outbound access, each with one member: `homebuddy-ingress` (Traefik) and `voicebuddy-egress` (the relay). A UI never joins a backend network, so it cannot reach a database. A product API is reachable only from its own UI, over its identity network, from the central Prometheus and Alloy, over its metrics network, and, if it offers voice control, from voiceBuddy over `<service>-voice`. `homebuddy-volume-init` has no network.
+Networks that Compose creates carry the project prefix on the engine (for example `homebuddy_finanzbuddy-backend`). Only three networks have outbound access, each with one member: `homebuddy-ingress` (Traefik), `voicebuddy-egress`, and `calendarbuddy-egress` (the relays). A UI never joins a backend network, so it cannot reach a database. A product API is reachable only from its own UI, over its identity network, from the central Prometheus and Alloy, over its metrics network, and, if it offers voice control, from voiceBuddy over `<service>-voice`. `homebuddy-volume-init` has no network.
 
 The identity networks have fixed subnets, `finanzbuddy-identity` `172.16.101.0/24`, `calendarbuddy-identity` `172.16.102.0/24`, `voicebuddy-identity` `172.16.103.0/24`, and `authbuddy-identity` `172.16.104.0/24`, because authBuddy trusts forwarded client addresses only from `172.16.0.0/12`. The engine chooses the other subnets.
 
@@ -172,6 +175,10 @@ Normative rules: root capability `homebuddy-voice`, added by the change [`add-ho
 - **Egress.** `voicebuddy-egress` is a TCP relay with two fixed destinations: port 8443 to `api.openai.com:443` and port 8444 to `api.anthropic.com:443`. It refuses a TLS connection that names another server, and `voicebuddy-app` validates the provider's certificate through it.
 - **Adding a product.** Its umbrella change adds `<service>-voice` (and, for the button, the UI to `voicebuddy-embed`, the microphone on its hosts, and a route for `/voice/` without Traefik's body limit, which the UI's proxy then has to set) and registers the endpoint; see voiceBuddy's [connecting guide](../voiceBuddy/docs/connecting-a-product.md).
 - **Button placement.** The widget's button floats in the lower right corner and by default reserves room at the end of the page. A product may set its distances and that room with `--homebuddy-voice-right`, `--homebuddy-voice-bottom`, and `--homebuddy-voice-space`; one that reserves less keeps its controls clear of the button itself. calendarBuddy does so, so that its calendar fills the window. The embedding contract stays at version 1, and a release of voiceBuddy without these properties ignores them. Added by the change [`refine-voice-button-placement`](../openspec/changes/archive/2026-12-29-refine-voice-button-placement/proposal.md). Further optional properties set its size, colors, and a centered place, as calendarBuddy does in its bar. The widget tells a product that asks for it when a conversation begins and ends, so calendarBuddy does not switch to the time and weather meanwhile.
+
+## Google Calendar
+
+calendarBuddy may synchronize the family's appointments with the main calendar of one Google account, so that phones and "Hey Google" can use them; it is off until switched on. The way out is `calendarbuddy-egress`, a TCP relay to `oauth2.googleapis.com` and `www.googleapis.com` only, and the calendar API itself reaches nothing outside. Service behavior: [calendarBuddy](../calendarBuddy/docs/ARCHITECTURE.md#google-calendar), change [`add-google-calendar-sync`](../openspec/changes/archive/2027-01-02-add-google-calendar-sync/proposal.md).
 
 ## Android app
 
