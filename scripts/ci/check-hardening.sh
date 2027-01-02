@@ -107,8 +107,9 @@ def network_violations($config):
         select(members($config; $key) != ["homebuddy-traefik"])
         | {subject: $key, rule: "ingress-members", detail: "only Traefik may join the ingress network"}
       # The way of voiceBuddy to the speech provider: not internal, and only the relay may join it.
-      elif $key == "voicebuddy-egress" then
-        select(members($config; $key) != ["voicebuddy-egress"])
+      # The same for calendarBuddy and Google. Each relay network has its own relay as only member.
+      elif $key == "voicebuddy-egress" or $key == "calendarbuddy-egress" then
+        select(members($config; $key) != [$key])
         | {subject: $key, rule: "egress-members", detail: "only the relay may join the egress network"}
       elif $network.external == true then
         select(bootstrap_networks | index($network.name) == null)
