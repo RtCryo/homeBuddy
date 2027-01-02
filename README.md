@@ -226,6 +226,8 @@ Google shows the appointments without them. Do this once on a computer, signed i
    Calendar**, and connect the account. The first synchronization brings both sides together.
 7. To use it on a phone, add the account there, or share its calendar with your own Google account.
 
+What the synchronization does with the data is described in the [privacy policy](docs/PRIVACY.md).
+
 ## Delivery and releases
 
 Every repository, this one included, is checked by one GitHub Actions workflow (`ci.yml`) on pull requests to `main` and pushes to `main`. Its last job, `ci`, is the only check that branch protection requires; it reports on every change and passes when every job the change selected passed. Specified in the root capability [`homebuddy-delivery`](openspec/specs/homebuddy-delivery/spec.md).
