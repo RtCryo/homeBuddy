@@ -9,7 +9,7 @@ Root tasks coordinate and verify. Service code is implemented and tested in the 
 
 ## 2. Root workspace: contract for the relay
 
-- [ ] 2.1 Allow `calendarbuddy-egress` as a network that is not internal and has the relay as its only member in `scripts/ci/check-hardening.sh`. Verify that the check passes with calendarBuddy's Compose file and fails when calendar-api joins that network.
+- [x] 2.1 Allow `calendarbuddy-egress` as a network that is not internal and has the relay as its only member in `scripts/ci/check-hardening.sh`. Verify that the check passes with calendarBuddy's Compose file and fails when calendar-api joins that network.
 
 ## 3. calendarBuddy: `add-google-calendar-sync`
 
