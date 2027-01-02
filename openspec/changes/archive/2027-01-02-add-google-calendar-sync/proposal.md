@@ -26,7 +26,7 @@ None in the root. calendarBuddy adds `google-calendar-sync`.
 | Order | Repository | Change | Delivers |
 |---|---|---|---|
 | 1 | root | this change, tasks 2 | The contract for the relay and the check that enforces it |
-| 2 | calendarBuddy | [`add-google-calendar-sync`](../../../calendarBuddy/openspec/changes/add-google-calendar-sync/proposal.md) | Connection, synchronization, relay, settings |
+| 2 | calendarBuddy | [`add-google-calendar-sync`](../../../../calendarBuddy/openspec/changes/archive/2027-01-02-add-google-calendar-sync/proposal.md) | Connection, synchronization, relay, settings |
 | 3 | root | this change, remaining tasks | Documentation and verification of the whole system |
 
 authBuddy, finanzBuddy, voiceBuddy, and androidBuddy are not changed.

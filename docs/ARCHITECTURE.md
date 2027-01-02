@@ -178,7 +178,7 @@ Normative rules: root capability `homebuddy-voice`, added by the change [`add-ho
 
 ## Google Calendar
 
-calendarBuddy may synchronize the family's appointments with the main calendar of one Google account, so that phones and "Hey Google" can use them; it is off until switched on. The way out is `calendarbuddy-egress`, a TCP relay to `oauth2.googleapis.com` and `www.googleapis.com` only, and the calendar API itself reaches nothing outside. Service behavior: [calendarBuddy](../calendarBuddy/docs/ARCHITECTURE.md#google-calendar), change [`add-google-calendar-sync`](../openspec/changes/add-google-calendar-sync/proposal.md).
+calendarBuddy may synchronize the family's appointments with the main calendar of one Google account, so that phones and "Hey Google" can use them; it is off until switched on. The way out is `calendarbuddy-egress`, a TCP relay to `oauth2.googleapis.com` and `www.googleapis.com` only, and the calendar API itself reaches nothing outside. Service behavior: [calendarBuddy](../calendarBuddy/docs/ARCHITECTURE.md#google-calendar), change [`add-google-calendar-sync`](../openspec/changes/archive/2027-01-02-add-google-calendar-sync/proposal.md).
 
 ## Android app
 

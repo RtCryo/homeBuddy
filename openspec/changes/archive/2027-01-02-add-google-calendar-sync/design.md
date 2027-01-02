@@ -12,7 +12,7 @@ See proposal.md for the motivation. Facts that shape the approach:
 
 **Goals:** the family's appointments on its phones; a way out limited to what it needs.
 
-**Non-Goals:** the synchronization itself, designed in [calendarBuddy](../../../calendarBuddy/openspec/changes/add-google-calendar-sync/design.md).
+**Non-Goals:** the synchronization itself, designed in [calendarBuddy](../../../../calendarBuddy/openspec/changes/archive/2027-01-02-add-google-calendar-sync/design.md).
 
 ## Decisions
 
